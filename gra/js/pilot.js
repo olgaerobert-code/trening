@@ -37,6 +37,8 @@ var Pilot = (function () {
       var pierwszy = !wita; wita = m; if (pierwszy) { for (var i = 0; i < 3; i++) setTimeout(function () { siec.nadaj(moj, { t: 'ping', c: Date.now(), n: naszN }); }, i * 350); pisz('kz.kod', kod); }
       if (!m.znam) { wszedl = false; ekranPostaci(pierwszy); } else wszedl = true; return;
     }
+    if (m.t === 'hud' || m.t === 'brz') { if (w.hud) w.hud(m); return; }
+    if (m.t === 'p2p') { if (w.L) w.L.odebrano(m.sdp); return; }
     if (m.t === 'ekran') {
       if (m.n <= naszN && naszN - m.n < 1e5 && m.id === (ek && ek.id)) return;
       if (edycja && m.typ === 'lobby') { naszN = m.n; return; }
@@ -63,7 +65,7 @@ var Pilot = (function () {
   }
   function menu() {
     var d = document.createElement('div'); d.id = 'arkusz';
-    d.innerHTML = '<div><h2>Rządzisz grą</h2><button data-c="pauza">' + (pauza ? 'Wznów grę' : 'Pauza') + '</button><button data-c="pomin">Pomiń to zadanie</button><button data-c="koniec" class="zly">Zakończ grę</button><button data-c="" class="cichy">Zamknij</button></div>';
+    d.innerHTML = '<div><h2>Rządzisz grą</h2><button data-c="pauza">' + (pauza ? 'Wznów grę' : 'Pauza') + '</button><button data-c="pomin">' + (ek && ek.typ === 'pad' ? 'Koniec rundy, pokaż wyniki' : 'Pomiń to zadanie') + '</button><button data-c="koniec" class="zly">Zakończ grę</button><button data-c="" class="cichy">Zamknij</button></div>';
     document.body.appendChild(d);
     d.onclick = function (e) {
       var b = e.target.closest('button'); if (!b && e.target !== d) return;
@@ -101,12 +103,14 @@ var Pilot = (function () {
   function czuwaj() { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {}); }
 
   /* ---------- ekrany gry ---------- */
+  var DLUGM = [['krotka', 'Szybka', '5 min'], ['srednia', 'Średnia', '8 min'], ['dluga', 'Długa', '12 min']];
   var DLUG = [['krotka', 'Krótka', 'ok. 12 min'], ['srednia', 'Średnia', 'ok. 20 min'], ['dluga', 'Długa', 'ok. 30 min']];
   var E = {
     lobby: function (d) {
       if (!d.ust) { rama('<div class="info">' + Postacie.rysuj(ja.postac, 'radosc') + '<h1>Siedzisz przy stole</h1><p>' + (d.szef ? 'Grę zaczyna ' + esc(d.szef) + '.' : '') + ' Przy stole: ' + d.gracze.length + '.</p>' + rzuty() + '<button class="cichy" id="zmien">Zmień imię albo postać</button></div>'); podepnijRzuty(); zmien(d); return; }
       var u = d.ust, n = d.gracze.length, otw = w0 || {};
-      rama('<div class="szef"><h1>Ty rządzisz</h1><p>Przy stole: ' + n + '. ' + (n < 3 ? 'Od trzech osób dochodzą Ściema, Kto z nas i Kalambury.' : 'Można zaczynać.') + '</p><div class="dl">' + DLUG.map(function (x) { return '<button data-dl="' + x[0] + '" class="' + (u.dl === x[0] ? 'mam' : '') + '" aria-pressed="' + (u.dl === x[0]) + '"><b>' + x[1] + '</b>' + x[2] + '</button>'; }).join('') + '</div>' +
+      var mia = u.tryb === 'miasto';
+      rama('<div class="szef' + (mia ? ' mia' : '') + '"><h1>Ty rządzisz</h1><p>Przy stole: ' + n + '. ' + (n < 3 && !mia ? 'Od trzech osób dochodzą Ściema, Kto z nas i Kalambury.' : 'Można zaczynać.') + '</p><div class="tryb"><button data-tryb="quiz" class="' + (mia ? '' : 'mam') + '" aria-pressed="' + !mia + '"><b>Teleturniej</b>pytania i minigry</button><button data-tryb="miasto" class="' + (mia ? 'mam' : '') + '" aria-pressed="' + mia + '"><b>Chryja w Garnkowie</b>kradnij auta, uciekaj straży</button></div><div class="dl">' + (mia ? DLUGM : DLUG).map(function (x) { return '<button data-dl="' + x[0] + '" class="' + (u.dl === x[0] ? 'mam' : '') + '" aria-pressed="' + (u.dl === x[0]) + '"><b>' + x[1] + '</b>' + x[2] + '</button>'; }).join('') + '</div>' +
         '<details' + (otw.g ? ' open' : '') + ' data-o="g"><summary>Minigry</summary><div class="chipy">' + d.gry.map(function (g) { return '<button data-g="' + g[0] + '" class="' + (u.wyl.indexOf(g[0]) < 0 ? 'mam' : '') + '" aria-pressed="' + (u.wyl.indexOf(g[0]) < 0) + '">' + esc(g[1]) + (g[2] > n ? ' (od ' + g[2] + ' os.)' : g[3] && !u.audio ? ' (włącz dźwięk na TV)' : '') + '</button>'; }).join('') + '</div></details>' +
         '<details' + (otw.k ? ' open' : '') + ' data-o="k"><summary>Kategorie pytań</summary><div class="chipy">' + d.kategorie.map(function (g) { return '<button data-k="' + g[0] + '" class="' + (u.kat.indexOf(g[0]) >= 0 ? 'mam' : '') + '" aria-pressed="' + (u.kat.indexOf(g[0]) >= 0) + '">' + esc(g[1]) + '</button>'; }).join('') + '</div></details>' +
         '<details' + (otw.d ? ' open' : '') + ' data-o="d"><summary>Dźwięk</summary><div class="chipy"><button data-u="dzwiek" class="' + (u.dzwiek ? 'mam' : '') + '">Muzyka i efekty</button><button data-u="lektor" class="' + (u.lektor ? 'mam' : '') + '">Lektor czyta na głos</button></div></details>' +
@@ -114,9 +118,9 @@ var Pilot = (function () {
       zmien(d); $('#start').onclick = function () { this.disabled = true; pewne('szef', { co: 'start' }); };
       Array.prototype.forEach.call(document.querySelectorAll('details'), function (x) { x.ontoggle = function () { w0[x.getAttribute('data-o')] = x.open; }; });
       $('.szef').onclick = function (e) {
-        var b = e.target.closest('button'); if (!b) return; var g = b.getAttribute('data-g'), k = b.getAttribute('data-k'), dl = b.getAttribute('data-dl'), x = b.getAttribute('data-u'), v = { co: 'ust' };
+        var b = e.target.closest('button'); if (!b) return; var g = b.getAttribute('data-g'), k = b.getAttribute('data-k'), dl = b.getAttribute('data-dl'), x = b.getAttribute('data-u'), tr = b.getAttribute('data-tryb'), v = { co: 'ust' };
         function zm(t, y) { return t.indexOf(y) >= 0 ? t.filter(function (z) { return z !== y; }) : t.concat(y); }
-        if (g) v.wyl = u.wyl = zm(u.wyl, g); else if (k) { var nk = zm(u.kat, k); if (!nk.length) return; v.kat = u.kat = nk; } else if (dl) v.dl = u.dl = dl; else if (x) v[x] = u[x] = !u[x]; else return;
+        if (tr) v.tryb = u.tryb = tr; else if (g) v.wyl = u.wyl = zm(u.wyl, g); else if (k) { var nk = zm(u.kat, k); if (!nk.length) return; v.kat = u.kat = nk; } else if (dl) v.dl = u.dl = dl; else if (x) v[x] = u[x] = !u[x]; else return;
         brzdek(8); pewne('szef', v);
       };
     },
@@ -195,6 +199,7 @@ var Pilot = (function () {
       var pt = setInterval(function () { if (!ek || ek.typ !== 'trzepak') { clearInterval(pt); return; } if (n !== ost) { ost = n; siec.nadaj(moj, { t: 'licz', id: ek.id, v: n, tt: czasTV() }); } }, 450);
       przedKoncem(function () { odp(n); });
     },
+    pad: function (d) { pad(d); },
     refleks: function () { rama('<button class="trzep ref" id="trz"><span>Patrz na TV.<br>Dotknij, gdy zagwiżdże.</span></button>'); $('#trz').addEventListener('pointerdown', function (e) { e.preventDefault(); if (w.juz) return; w.juz = 1; odp(1); brzdek(30); this.classList.add('mam'); this.innerHTML = '<span>Jest!</span>'; }); },
     tasma: function (d) {
       var v = []; rama('<div class="tasm"><p class="ile"></p><div id="karta"></div><div class="dwa"><button data-v="0">Bzdura</button><button data-v="1">Prawda</button></div></div>');
@@ -211,7 +216,7 @@ var Pilot = (function () {
       function s() { if (w.juz) return; w.juz = 1; $('#ok').disabled = $('#sr').disabled = true; odp(v); wyslane('Postawione.'); } $('#ok').onclick = s; przedKoncem(s);
     },
     koniec: function (d) {
-      rama('<div class="info">' + Postacie.rysuj(ja.postac, d.zmywa ? 'smutek' : 'radosc') + '<h1>' + (d.zmywa ? 'Dziś zmywasz ty' : d.m === 1 ? 'Wygrana! Nogi na stół' : d.m + '. miejsce, zlew cię ominął') + '</h1><p>' + R.liczba(d.pkt) + ' pkt' + (d.nag ? '. ' + esc(d.nag) + '.' : '') + '</p>' + rzuty() + (ja.szef ? '<button class="duzy" id="ok">Jeszcze raz</button>' : '') + '</div>'); podepnijRzuty(); brzdek(d.m === 1 ? [40, 60, 40, 60, 120] : 60);
+      rama('<div class="info">' + Postacie.rysuj(ja.postac, d.zmywa ? 'smutek' : 'radosc') + '<h1>' + (d.zmywa ? 'Dziś zmywasz ty' : d.m === 1 ? 'Wygrana! Nogi na stół' : d.m + '. miejsce, zlew cię ominął') + '</h1><p>' + R.liczba(d.pkt) + ' ' + (d.jedn || 'pkt') + (d.nag ? '. ' + esc(d.nag) + '.' : '') + '</p>' + rzuty() + (ja.szef ? '<button class="duzy" id="ok">Jeszcze raz</button>' : '') + '</div>'); podepnijRzuty(); brzdek(d.m === 1 ? [40, 60, 40, 60, 120] : 60);
       if ($('#ok')) $('#ok').onclick = function () { this.disabled = true; pewne('szef', { co: 'dalej' }); };
     }
   };
@@ -238,6 +243,43 @@ var Pilot = (function () {
   function mroz() {
     var p = document.querySelector('.abcd'), n = 8, d = document.createElement('button'); d.className = 'mroz'; d.innerHTML = '<b>' + n + '</b><span>Zamarzło! Rozbij lód.</span>'; p.appendChild(d); brzdek([60, 40, 60]);
     d.addEventListener('pointerdown', function (e) { e.preventDefault(); n--; brzdek(15); d.firstChild.textContent = n; d.style.opacity = 0.55 + n * 0.055; if (n <= 0) setTimeout(function () { d.remove(); }, 60); }); setTimeout(function () { d.remove(); }, 9000);
+  }
+
+  /* ---------- pad do miasta ---------- */
+  function pad(d) {
+    var id = ek.id, ses = Math.random().toString(36).slice(2, 8), nrP = 0, a = 0, b = 0, r = 0, h = 0, kx = 0, ky = 0, ost = '', kiedy = 0, bud = null, mapa = null, H = null, ja2 = w;
+    rama('<div class="pad"><div id="gal"><i class="krag"><i></i></i><span>Steruj tutaj</span></div><div class="srodek"><canvas id="mp"></canvas><p id="pCel"></p><div class="pStan"><span id="pGw"></span><span id="pBr"></span></div></div><div class="guz"><button id="bH" aria-label="Klakson">Tit!</button><button id="bB"><b>Rzuć</b></button><button id="bA"><b>Wsiądź</b></button></div></div>');
+    var gal = $('#gal'), krag = $('.krag'), kn = krag.firstChild, palec = null, ox = 0, oy = 0;
+    function nadaj(m) { if (!(w.L && w.L.wyslij(m))) siec.nadaj(moj, m); }
+    /* Wysyłamy tylko zmiany, a przy zwykłym łączu nie za gęsto, żeby zmieścić się w limicie wiadomości. */
+    function slij(wym) {
+      if (!ek || ek.id !== id) return; var s = [kx, ky, a, b, r, h].join(), t = Date.now(), odst = w.L && w.L.zywe ? 16 : Math.max(75, 21 * (d.ile || 1)); if (s === ost && !wym) return;
+      if (t - kiedy < odst) { if (!bud) bud = setTimeout(function () { bud = null; slij(wym); }, odst - (t - kiedy)); return; }
+      ost = s; kiedy = t; nadaj({ t: 'pad', s: ses, nr: ++nrP, k: [kx, ky], a: a, b: b, r: r, h: h });
+    }
+    slij(true); var puls = setInterval(function () { if (!ek || ek.id !== id) { clearInterval(puls); if (ja2.L) ja2.L.zamknij(); removeEventListener('keydown', kl); removeEventListener('keyup', kl); return; } if (Date.now() - kiedy > (w.L && w.L.zywe ? 250 : kx || ky || r ? 600 : 1100)) slij(true); }, 125);
+    w.L = Lacze.zadzwon(function (m) { siec.nadaj(moj, m); }, naMoim);
+    function ruch(e) { var x = e.clientX - ox, y = e.clientY - oy, l = Math.hypot(x, y), mx = 54; if (l > mx) { if (l > mx * 1.6) { ox += x * (1 - mx * 1.6 / l); oy += y * (1 - mx * 1.6 / l); krag.style.left = ox - gal.b.left + 'px'; krag.style.top = oy - gal.b.top + 'px'; } x *= mx / l; y *= mx / l; } kn.style.transform = 'translate(' + x + 'px,' + y + 'px)'; if (l < 9) x = y = 0; kx = Math.round(x / mx * 12); ky = Math.round(y / mx * 12); slij(); }
+    gal.addEventListener('pointerdown', function (e) { e.preventDefault(); if (palec !== null) return; palec = e.pointerId; try { gal.setPointerCapture(palec); } catch (z) {} gal.b = gal.getBoundingClientRect(); ox = e.clientX; oy = e.clientY; krag.style.left = ox - gal.b.left + 'px'; krag.style.top = oy - gal.b.top + 'px'; gal.className = 'on'; ruch(e); });
+    gal.addEventListener('pointermove', function (e) { if (e.pointerId === palec) { e.preventDefault(); ruch(e); } });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { gal.addEventListener(n, function (e) { if (e.pointerId !== palec) return; palec = null; kx = ky = 0; kn.style.transform = ''; gal.className = ''; krag.style.left = krag.style.top = ''; slij(); }); });
+    function guzik(q, dol, gora) { var e = $(q); e.addEventListener('pointerdown', function (z) { z.preventDefault(); try { e.setPointerCapture(z.pointerId); } catch (y) {} e.classList.add('wc'); brzdek(12); dol(); slij(); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { e.addEventListener(n, function () { e.classList.remove('wc'); if (gora) { gora(); slij(); } }); }); }
+    guzik('#bA', function () { a++; }); guzik('#bB', function () { b++; r = 1; }, function () { r = 0; }); guzik('#bH', function () { h = 1; }, function () { h = 0; });
+    var kl_ = {}; function kl(e) { var p = e.type === 'keydown', n = { ArrowUp: 'g', KeyW: 'g', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'p', KeyD: 'p', Space: 'r', KeyE: 'a', Enter: 'a', KeyH: 'h' }[e.code]; if (!n || kl_[n] === p) return; kl_[n] = p; if (n === 'a') { if (p) a++; } else if (n === 'r') { r = p ? 1 : 0; if (p) b++; } else if (n === 'h') h = p ? 1 : 0; kx = ((kl_.p ? 1 : 0) - (kl_.l ? 1 : 0)) * 12; ky = ((kl_.d ? 1 : 0) - (kl_.g ? 1 : 0)) * 12; slij(); } // na komputerze: strzałki, E, spacja
+    addEventListener('keydown', kl); addEventListener('keyup', kl);
+    w.hud = function (m) {
+      if (m.t === 'brz') { brzdek([0, 25, [40, 30, 60], [90, 50, 140]][m.s] || 30); return; }
+      var z = H || {}; H = m; if (ja && (ja.pkt !== m.z || ja.m !== m.m)) { ja.pkt = m.z; ja.m = m.m; belka(); }
+      if (z.a !== m.a || z.w !== m.w) { $('#bA').innerHTML = m.a ? '<b>Wysiądź</b><span>' + esc(m.a) + '</span>' : '<b>Wsiądź</b>'; $('#bA').classList.toggle('jest', !!(m.a || m.w)); }
+      $('#pGw').textContent = '★★★★★'.slice(0, m.g); $('#pBr').textContent = m.b + (m.n ? ' ×' + m.n : ''); $('.pad').classList.toggle('scig', m.g > 0); $('#pCel').textContent = m.c ? m.c[2] + ', ' + Math.round(Math.hypot(m.c[0] - m.x, m.c[1] - m.y) / 10) + ' m' : m.a ? '' : 'Znajdź sobie auto'; rysM();
+    };
+    function rysM() {
+      var c = $('#mp'); if (!c || !H) return; if (!mapa) { mapa = Kamera.mapka(900); } var q = c.getBoundingClientRect(), px = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(q.width * px)) { c.width = Math.round(q.width * px); c.height = Math.round(q.height * px); } if (!c.width) return;
+      var x = c.getContext('2d'), sk = c.width / 1900, s = mapa.s, vw = c.width / sk, vh = c.height / sk, L = Math.max(0, Math.min(Plan.SZER - vw, H.x - vw / 2)), T = Math.max(0, Math.min(Plan.WYS - vh, H.y - vh / 2)); x.fillStyle = '#3d6b37'; x.fillRect(0, 0, c.width, c.height); x.drawImage(mapa, L * s, T * s, vw * s, vh * s, 0, 0, c.width, c.height);
+      function k(a1, b1, r1, f) { x.fillStyle = f; x.strokeStyle = '#1b1330'; x.lineWidth = 2 * px; x.beginPath(); x.arc(a1, b1, r1 * px, 0, 7); x.fill(); x.stroke(); } function kr(a1, b1) { return [Math.max(9 * px, Math.min(c.width - 9 * px, (a1 - L) * sk)), Math.max(9 * px, Math.min(c.height - 9 * px, (b1 - T) * sk))]; }
+      H.o.forEach(function (o) { var p = kr(o[0], o[1]); k(p[0], p[1], 4.5, o[2]); }); if (H.c) { var p = kr(H.c[0], H.c[1]); k(p[0], p[1], 7, '#ffd23a'); } p = kr(H.x, H.y); k(p[0], p[1], 7, '#fff'); k(p[0], p[1], 4, H.kol || '#ff5a47');
+    }
+    if (d.kol) $('.pad').style.setProperty('--kol', d.kol);
   }
 
   /* ---------- rysowanie ---------- */

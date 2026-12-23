@@ -7,10 +7,10 @@ var TV = (function () {
   var ZAPIS = 'kz.gra.v1', UZYTE = 'kz.uzyte.v1';
   var kod, baza, siec, polaczony = false, adresGry;
   var gracze = [], trwa = false, plan = [], runda = 0, seria = 0;
-  var ust = { dl: 'srednia', wyl: [], kat: Object.keys(QUIZ), lektor: true, dzwiek: true };
+  var ust = { tryb: 'quiz', dl: 'srednia', wyl: [], kat: Object.keys(QUIZ), lektor: true, dzwiek: true };
   var akt = null;            // trwające zbieranie odpowiedzi albo pauza sceniczna
   var pauza = 0, koniecGry = false;
-  var uzyte = {};
+  var uzyte = {}, wznowic = 0; // ile sekund miasta zostało po odświeżeniu TV
 
   function czytaj(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
   function pisz(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -77,6 +77,7 @@ var TV = (function () {
       else if (m.co === 'wyjdz') usun(g);
       return;
     }
+    if (g && (m.t === 'pad' || m.t === 'p2p')) { if (TV.pad) TV.pad(g, m); return; }
     if (g && m.t === 'licz') odpowiedz(g, m);
     if (g && m.t === 'rzut') rzut(g, m.v);
   }
@@ -90,7 +91,7 @@ var TV = (function () {
       gracze.push(g); delete goscie[pid];
       Dzwiek.graj('wejscie');
     }
-    if (trwa) { if (!g.ek) ekran(g, 'info', { tyt: 'Wchodzisz do gry!', txt: 'Zaczynasz od następnego zadania.' }); else slij(g); polka(); zapisz(); }
+    if (trwa) { if (!g.ek && !TV.pad) ekran(g, 'info', { tyt: 'Wchodzisz do gry!', txt: 'Zaczynasz od następnego zadania.' }); else slij(g); polka(); zapisz(); }
     else { poczekalnia(); powiedz(R.miks([nick + ' na pokładzie!', 'Dzień dobry, ' + nick + '!', nick + ', siadaj, zaraz zagwiżdżę.'])[0]); }
   }
   function usun(g) {
@@ -100,6 +101,7 @@ var TV = (function () {
   }
   function rozkaz(v) {
     if (v.co === 'ust' && !trwa) {
+      if (v.tryb === 'quiz' || v.tryb === 'miasto') ust.tryb = v.tryb;
       if (['krotka', 'srednia', 'dluga'].indexOf(v.dl) >= 0) ust.dl = v.dl;
       if (Array.isArray(v.wyl)) ust.wyl = v.wyl.filter(function (x) { return GRY[x]; });
       if (Array.isArray(v.kat)) { var k = v.kat.filter(function (x) { return QUIZ[x]; }); if (k.length) ust.kat = k; }
@@ -153,6 +155,8 @@ var TV = (function () {
       if (s !== ostTik) { ostTik = s; if (s <= 5 && s > 0) Dzwiek.graj('tik'); }
     }).then(function () { czajnik(false); gracze.forEach(function (g) { g.gotow = false; }); polka(); return ja.odp; });
   }
+  /* Ktoś doszedł w trakcie trwającego zbierania (tryb miasta): dostaje ten sam ekran co reszta. */
+  function dolacz(g) { var a = akt; if (!a || !a.o || a.kto.indexOf(g) >= 0) return; a.kto.push(g); g.ek = { typ: a.o.typ, dane: a.o.dane ? a.o.dane(g) : {}, id: a.id, akt: a.id }; slij(g); }
   function odpowiedz(g, m) {
     var a = akt;
     if (!a || !a.o || m.id !== a.id || a.kto.indexOf(g) < 0 || pauza) return;
@@ -176,6 +180,7 @@ var TV = (function () {
   function naglowek(t) { $('#gdzie').textContent = t || ''; }
   var dymekT;
   function powiedz(t, cicho) {
+    if (Miasto.radio(t)) return;
     var d = $('#dymek'); d.textContent = t; d.className = 'on'; clearTimeout(dymekT);
     dymekT = setTimeout(function () { d.className = ''; }, (2600 + t.length * 45) / Math.min(TEMPO, 3));
     if (!cicho) Dzwiek.mow(t);
@@ -229,25 +234,26 @@ var TV = (function () {
 
   /* ---------- przebieg gry ---------- */
   function zapisz() {
-    pisz(ZAPIS, { kod: kod, ts: teraz(), trwa: trwa, plan: plan, runda: runda, gracze: gracze.map(function (g) { return { pid: g.pid, nick: g.nick, postac: g.postac, fory: g.fory, pkt: g.pkt, zetony: g.zetony, st: g.st }; }) });
+    pisz(ZAPIS, { kod: kod, ts: teraz(), trwa: trwa, plan: plan, runda: runda, miasto: Miasto.zostalo() || wznowic, gracze: gracze.map(function (g) { return { pid: g.pid, nick: g.nick, postac: g.postac, fory: g.fory, pkt: g.pkt, zetony: g.zetony, st: g.st }; }) });
   }
   function dostepne() { var n = obecni().length; return Object.keys(GRY).filter(function (k) { return ust.wyl.indexOf(k) < 0 && n >= (GRY[k].min || 1) && (!GRY[k].dzwiek || (Dzwiek.gra() && ust.dzwiek)); }); }
   function start() {
     var teraz1 = obecni(); if (!teraz1.length) return;
     gracze.filter(function (g) { return !jest(g); }).forEach(usun);
     gracze.forEach(function (g) { g.pkt = 0; g.zetony = 1; g.st = {}; });
-    plan = R.program(ust.dl, dostepne()); runda = 0;
+    plan = ust.tryb === 'miasto' ? ['miasto'] : R.program(ust.dl, dostepne()); runda = 0; wznowic = 0;
     var pl = /[?&]plan=([a-z,]+)/.exec(location.search); // tylko do testów: ?plan=pinezka,final
-    if (pl) plan = pl[1].split(',').filter(function (x) { return GRY[x] || x === 'pytania' || x === 'final'; });
+    if (pl) plan = pl[1].split(',').filter(function (x) { return GRY[x] || x === 'pytania' || x === 'final' || x === 'miasto'; });
     graj();
   }
   async function graj() {
     trwa = true; koniecGry = false; document.body.classList.add('gra'); Dzwiek.muzyka(null); polka();
     try {
-      if (runda === 0) await wstep();
+      if (runda === 0 && plan[0] !== 'miasto') await wstep();
       for (; runda < plan.length; runda++) {
         zapisz();
         var id = plan[runda];
+        if (id === 'miasto') { var od = wznowic; wznowic = 0; await Miasto.graj(od); continue; }
         // Kto jest ostatni, wybiera następną minigrę.
         if (id !== 'pytania' && id !== 'final' && runda > 2 && gracze.length > 1 && !/[?&]plan=/.test(location.search)) id = await wybierz(id);
         if (id !== 'pytania' && id !== 'final' && GRY[id] && obecni().length < (GRY[id].min || 1)) id = 'pytania';
@@ -305,6 +311,7 @@ var TV = (function () {
     // remis na dole: zmywają razem (ale zwycięzca nigdy)
     var zm = n > 1 ? r.slice(1).filter(function (g) { return g.pkt === r[n - 1].pkt; }) : [], kto = zm.map(function (g) { return g.nick; }).join(' i ');
     function nagroda(g, t) { if (g && !nag[g.pid]) nag[g.pid] = t; }
+    nagroda(naj('sprzedane', 2), 'Rekin dziupli'); nagroda(naj('nokauty', 2), 'Ciężki kapeć'); nagroda(naj('mandaty', 2), 'Ulubieniec straży'); nagroda(naj('kursy', 2), 'Taksówka roku'); nagroda(naj('potraceni', 8), 'Postrach chodników'); nagroda(naj('bum', 2), 'Pirotechnika domowa'); nagroda(naj('graty', 25), 'Demolka na kołach');
     nagroda(naj('oszukal'), 'Naczelna ściema wieczoru'); nagroda(naj('mapa', 2), 'Żywy atlas'); nagroda(naj('trzep', 20), 'Najszybsza trzepaczka'); nagroda(naj('zgadl'), 'Bystre oko');
     nagroda(naj('slawa', 2), 'Dusza towarzystwa'); nagroda(naj('byki', 2), 'Postrach byków'); nagroda(naj('dobre', 3), 'Chodząca encyklopedia'); nagroda(naj('psoty', 2), 'Główny psotnik');
     Dzwiek.graj('werbel', 2.2 / TEMPO); scena('<div class="tytulowa"><h1>A naczynia dziś ' + (zm.length > 1 ? 'zmywają' : 'zmywa') + '…</h1></div>', 'burak'); powiedz('Chwila prawdy.'); wszystkim('info', { tyt: 'Chwila prawdy', txt: 'Patrz na telewizor.' }); await czekaj(3);
@@ -317,7 +324,7 @@ var TV = (function () {
       return g ? '<div class="st s' + [2, 1, 3][i] + '">' + Postacie.rysuj(g.postac, 'radosc') + '<div class="blok"><b>' + [2, 1, 3][i] + '</b><span class="nick">' + esc(g.nick) + '</span><span>' + R.liczba(g.pkt) + '</span></div></div>' : '<div class="st"></div>';
     }).join('') + '</div><ul class="nagrody">' + gracze.filter(function (g) { return nag[g.pid]; }).slice(0, 5).map(function (g) { return '<li>' + Postacie.rysuj(g.postac) + '<span><b>' + esc(g.nick) + '</b>' + nag[g.pid] + '</span></li>'; }).join('') + '</ul></div>', 'kobalt');
     Dzwiek.graj('fanfara'); powiedz('Wygrywa ' + r[0].nick + '! Brawo!');
-    wszystkim('koniec', function (g) { return { m: miejsce(g), z: n, pkt: g.pkt, nag: nag[g.pid] || '', zmywa: zm.indexOf(g) >= 0 }; });
+    wszystkim('koniec', function (g) { return { m: miejsce(g), z: n, pkt: g.pkt, jedn: plan[0] === 'miasto' ? 'zł' : 'pkt', nag: nag[g.pid] || '', zmywa: zm.indexOf(g) >= 0 }; });
     pisz(ZAPIS, null);
     akt = { id: ++seria, typ: 'podium', koniec: teraz() + 180000 / TEMPO, odp: {}, czas: 1 }; await zegar();
   }
@@ -330,16 +337,16 @@ var TV = (function () {
     var el = $('#pocz');
     if (!el) {
       var q = qrcode(0, 'M'); q.addData(adresGry + '?k=' + kod); q.make();
-      scena('<div id="pocz"><div class="lewa"><h1 class="logo">Kto zmywa?</h1><p class="haslo">Domowy teleturniej. Telewizor pyta, telefony odpowiadają, ostatni staje przy zlewie.</p><div id="lista"></div><p id="coDalej"></p></div>' +
+      scena('<div id="pocz"><div class="lewa"><h1 class="logo">Kto zmywa?</h1><p class="haslo">Teleturniej albo chryja na mieście. Telefony są pilotami, ostatni staje przy zlewie.</p><div id="lista"></div><p id="coDalej"></p></div>' +
         '<div class="prawa"><div class="qr">' + q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '</div><p>Zeskanuj aparatem albo wejdź na<br><b id="adr"></b></p><div class="kod">' + kod.split('').map(function (x) { return '<b>' + x + '</b>'; }).join('') + '</div></div></div>', 'kobalt');
       $('#adr').textContent = adresGry.replace(/^https?:\/\//, '').replace(/\/$/, '');
     }
     $('#lista').innerHTML = gracze.map(function (g) { return '<div class="os' + (jest(g) ? '' : ' brak') + '">' + Postacie.rysuj(g.postac, 'radosc') + '<b>' + esc(g.nick) + '</b></div>'; }).join('');
     $('#lista').className = gracze.length > 5 ? 'duzo' : '';
-    $('#coDalej').textContent = !polaczony ? 'Łączę z siecią…' : !s ? 'Czekam na pierwszego gracza. Kto wejdzie pierwszy, ten rządzi.' : s.nick + ' ustawia grę na telefonie i naciska start.' + (gracze.length < 3 ? ' Od trzech osób jest więcej zabaw.' : '');
+    $('#coDalej').textContent = !polaczony ? 'Łączę z siecią…' : !s ? 'Czekam na pierwszego gracza. Kto wejdzie pierwszy, ten rządzi.' : s.nick + ' ustawia grę na telefonie i naciska start. Wybrane: ' + (ust.tryb === 'miasto' ? 'Chryja w Garnkowie.' : 'Teleturniej.') + (gracze.length < 3 && ust.tryb === 'quiz' ? ' Od trzech osób jest więcej zabaw.' : '');
     polka(); zapisz();
     gracze.forEach(function (g) {
-      ekran(g, 'lobby', { gracze: gracze.map(function (x) { return { nick: x.nick, postac: x.postac }; }), ust: g === s ? { dl: ust.dl, wyl: ust.wyl, kat: ust.kat, lektor: ust.lektor, dzwiek: ust.dzwiek, audio: Dzwiek.gra() } : null, szef: s ? s.nick : '',
+      ekran(g, 'lobby', { gracze: gracze.map(function (x) { return { nick: x.nick, postac: x.postac }; }), ust: g === s ? { tryb: ust.tryb, dl: ust.dl, wyl: ust.wyl, kat: ust.kat, lektor: ust.lektor, dzwiek: ust.dzwiek, audio: Dzwiek.gra() } : null, szef: s ? s.nick : '',
         gry: g === s ? Object.keys(GRY).map(function (k) { return [k, GRY[k].nazwa, GRY[k].min || 1, GRY[k].dzwiek ? 1 : 0]; }) : null, kategorie: g === s ? Object.keys(QUIZ).map(function (k) { return [k, QUIZ[k].nazwa]; }) : null });
     });
   }
@@ -361,7 +368,7 @@ var TV = (function () {
     siec = new Siec.Polaczenie(function (ok) { polaczony = ok; document.body.classList.toggle('bezsieci', !ok); if (ok) gracze.forEach(function (g) { g.ostatni = Math.max(g.ostatni, teraz() - 6000); }); if (!trwa) poczekalnia(); });
     siec.wejdz(baza, naWspolnym);
     gracze.forEach(function (g) { siec.wejdz(kanal(g), function (m) { naPrywatnym(g.pid, m); }); });
-    if (swiezy && z.trwa && z.plan && z.plan.length > z.runda) { plan = z.plan; runda = z.runda; naglowek('Wracamy do gry'); scena('<div class="tytulowa"><h1>Wracamy do gry</h1><p>Punkty są bezpieczne.</p></div>', 'kobalt'); trwa = true; setTimeout(graj, 2500); }
+    if (swiezy && z.trwa && z.plan && z.plan.length > z.runda) { plan = z.plan; runda = z.runda; wznowic = z.miasto || 0; naglowek('Wracamy do gry'); scena('<div class="tytulowa"><h1>Wracamy do gry</h1><p>Punkty są bezpieczne.</p></div>', 'kobalt'); trwa = true; setTimeout(graj, 2500); }
     else poczekalnia();
     // odświeżanie obecności: znikający z poczekalni zwalniają miejsce, w grze szarzeją
     var stan = '';
@@ -378,5 +385,6 @@ var TV = (function () {
     odblokuj();
   }
   return { uruchom: uruchom, zbierz: zbierz, czekaj: czekaj, scena: scena, powiedz: powiedz, czytaj: czytajGlosno, ekran: ekran, wszystkim: wszystkim, punkty: punkty, polka: polka, wez: wez, $: $, obecni: obecni, ranking: ranking, daj1: daj1, naglowek: naglowek,
+    dolacz: dolacz, nadaj: wyslij, przyjmij: naPrywatnym, zapisz: zapisz, kod: function () { return kod; }, pauza: function () { return !!pauza; }, pad: null,
     gracze: function () { return gracze; }, ust: ust, get TEMPO() { return TEMPO; }, zostalo: zostalo };
 })();
