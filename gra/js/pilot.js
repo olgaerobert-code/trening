@@ -16,10 +16,10 @@ var Pilot = (function () {
     if (siec) siec.zamknij();
     siec = new Siec.Polaczenie(function (ok) { document.body.classList.toggle('bezsieci', !ok); });
     siec.wejdz(moj, naMoim, hej); siec.wejdz(wsp, function () {}, hej);
-    ekranLaczenia(); var proby = 0; clearInterval(tyk);
+    ekranLaczenia(); var proby = 0, slyszalne = 0; clearInterval(tyk);
     tyk = setInterval(function () {
       proby++;
-      if (!wita) { hej(); if (proby === 8) ekranKodu('Nie widzę telewizora z kodem ' + kod + '. Sprawdź kod i czy gra jest na nim otwarta.'); return; }
+      if (!wita) { hej(); if (siec.gotowe) slyszalne++; else if (proby === 5 && $('.wejscie p')) $('.wejscie p').textContent = 'Jeszcze chwila, sieć się rozgrzewa…'; if (slyszalne === 8) ekranKodu('Nie widzę telewizora z kodem ' + kod + '. Sprawdź kod i czy gra jest na nim otwarta.'); else if (proby === 40) ekranKodu('Nie mogę połączyć się z siecią. Sprawdź internet w telefonie i spróbuj jeszcze raz.'); return; }
       if (proby % 4 === 0 || document.body.classList.contains('glucho')) siec.nadaj(moj, { t: 'ping', c: Date.now(), n: naszN });
       document.body.classList.toggle('glucho', Date.now() - ostatni > 14000);
       if (Date.now() - ostatni > 14000 && proby % 5 === 0) hej();
@@ -140,6 +140,10 @@ var Pilot = (function () {
       var os = d.el[0] && d.el[0].postac;
       rama('<div class="lista"><p class="pyt">' + esc(d.pyt) + '</p><div class="' + (os ? 'osoby' : 'opcje') + '">' + d.el.map(function (o, i) { return '<button data-i="' + i + '"' + (o.nie ? ' disabled' : '') + '>' + (os ? Postacie.rysuj(o.postac) : '') + '<span>' + esc(o.t) + (o.nie ? ' (twoje)' : '') + '</span></button>'; }).join('') + '</div><p id="stan"></p></div>');
       $('.lista').onclick = function (e) { var b = e.target.closest('button'); if (!b || b.disabled || w.juz) return; w.juz = 1; b.classList.add('mam'); brzdek(15); odp(d.el[+b.getAttribute('data-i')].id); wyslane(); };
+    },
+    slowa: function (d) {
+      rama('<div class="lista"><p class="pyt">' + esc(d.pyt) + '</p><div class="slowa">' + d.el.map(function (o, i) { return '<button data-i="' + i + '">' + esc(o) + '</button>'; }).join('') + '</div><p id="stan"></p></div>');
+      $('.slowa').onclick = function (e) { var b = e.target.closest('button'); if (!b || w.juz) return; w.juz = 1; b.classList.add('mam'); brzdek(15); odp(+b.getAttribute('data-i')); wyslane(); };
     },
     tekst: function (d) {
       rama('<form class="tekst"><p class="pyt">' + esc(d.pyt).replace('____', '<i class="luka"></i>') + '</p><input id="txt" maxlength="' + d.max + '" autocomplete="off" placeholder="Twoja ściema" aria-label="Twoja ściema" enterkeyhint="send"><button class="duzy">Wciskam kit</button><p id="stan"></p></form>');

@@ -15,7 +15,8 @@ c.NAOKO.forEach(n => ok(n.length === 4 && Number.isFinite(n[1]), 'na oko: ' + n[
 c.KOLEJKA.forEach(k => ok(k[1].length === 4 && k[2].length === 4, 'kolejka: ' + k[0])); unik(c.KOLEJKA.map(k => k[0] + k[1]), 'kolejka');
 c.SCIEMA.forEach(s => ok(s[0].split('____').length === 2 && s[2].length === 3 && !s[2].includes(s[1]), 'ściema: ' + s[0]));
 c.TASMA.forEach(t => ok(t.length === 2 && (t[1] === 0 || t[1] === 1), 'taśma: ' + t[0])); unik(c.TASMA.map(t => t[0]), 'taśma');
+c.BYKI.forEach(x => ok(/^[^*]*(^| )\*[^* ]+\*[.,]?( |$)[^*]*$/.test(x[0]) && x[0].split('*')[1] !== x[1], 'byk: ' + x[0])); unik(c.BYKI.map(x => x[1]), 'byki');
 unik(c.HASLA, 'hasła'); unik(c.KTOZNAS, 'kto z nas'); unik(c.MELODIE.map(m => m[0]), 'melodie');
 c.MELODIE.forEach(m => m[2].split(' ').forEach(n => ok(/^([A-G]#?\d|r):\d*\.?\d+$/.test(n), `melodia ${m[0]}: ${n}`)));
-console.log(`quiz ${q.length}, miejsca ${c.MIEJSCA.length}, na oko ${c.NAOKO.length}, kolejka ${c.KOLEJKA.length}, ściema ${c.SCIEMA.length}, kto z nas ${c.KTOZNAS.length}, taśma ${c.TASMA.length}, hasła ${c.HASLA.length}, melodie ${c.MELODIE.length}`);
+console.log(`quiz ${q.length}, miejsca ${c.MIEJSCA.length}, na oko ${c.NAOKO.length}, kolejka ${c.KOLEJKA.length}, ściema ${c.SCIEMA.length}, kto z nas ${c.KTOZNAS.length}, taśma ${c.TASMA.length}, hasła ${c.HASLA.length}, melodie ${c.MELODIE.length}, byki ${c.BYKI.length}`);
 console.log(bledy ? `${bledy} błędów` : `OK, ${ile} sprawdzeń`); process.exit(bledy ? 1 : 0);

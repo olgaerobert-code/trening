@@ -13,6 +13,7 @@ var IKONY = (function () {
     kalambury: s('<rect x="10" y="14" width="80" height="58" rx="4" fill="#fff"/><path d="M22 58c8-30 16 10 24-14s14 4 26-14" stroke="#1d3f9b"/><path d="M62 90l22-34 8 5-20 33-11 5z" fill="#f3b229"/>'),
     melodia: s('<path d="M36 74V22l44-10v52"/><ellipse cx="26" cy="75" rx="12" ry="9" fill="#e23b2a"/><ellipse cx="70" cy="65" rx="12" ry="9" fill="#e23b2a"/>'),
     tasma: s('<rect x="8" y="56" width="84" height="22" rx="11" fill="#9aa7c7"/><circle cx="20" cy="67" r="4" fill="#fff"/><circle cx="50" cy="67" r="4" fill="#fff"/><circle cx="80" cy="67" r="4" fill="#fff"/><circle cx="32" cy="36" r="18" fill="#fff"/><path d="M24 36l6 7 11-14" stroke="#2f8a3a"/><circle cx="72" cy="36" r="18" fill="#fff"/><path d="M65 29l14 14M79 29L65 43" stroke="#e23b2a"/>'),
+    byk: s('<path d="M24 30C10 30 8 16 14 8c2 10 10 12 20 12M76 30c14 0 16-14 10-22-2 10-10 12-20 12" fill="#fff6e3"/><path d="M26 22c14-8 34-8 48 0 4 22-4 34-8 44-2 14-30 14-32 0-4-10-12-22-8-44z" fill="#8b4a22"/><ellipse cx="50" cy="72" rx="19" ry="14" fill="#f7c9b0"/><path d="M43 72v2M57 72v2" stroke-width="7"/><path d="M38 42v3M62 42v3" stroke-width="8"/>'),
     final: s('<ellipse cx="50" cy="74" rx="38" ry="12" fill="#fff"/><ellipse cx="50" cy="60" rx="38" ry="12" fill="#fff"/><ellipse cx="50" cy="46" rx="38" ry="12" fill="#fff"/><ellipse cx="50" cy="45" rx="22" ry="6" stroke="#1d3f9b"/><path d="M50 8v20M34 14l6 14M66 14l-6 14" stroke="#f3b229"/>'),
     zlew: '<svg class="zlewik" viewBox="0 0 260 120" aria-hidden="true"><g stroke="#1b1330" stroke-width="5" stroke-linejoin="round"><path d="M150 40V16c0-14 34-14 34 0" fill="none" stroke-width="16"/><path d="M150 40V16c0-14 34-14 34 0" fill="none" stroke="#c9d3e8" stroke-width="7"/><path d="M10 40h240l-18 66H28z" fill="#fff"/><path d="M4 34h252v14H4z" fill="#1d3f9b"/></g><g fill="#fff" stroke="#9fc3f5" stroke-width="3"><circle cx="54" cy="30" r="13"/><circle cx="76" cy="24" r="17"/><circle cx="102" cy="29" r="13"/><circle cx="204" cy="28" r="12"/><circle cx="224" cy="31" r="9"/></g></svg>'
   };
@@ -291,6 +292,20 @@ var Gry = (function () {
     var d = TV.punkty(pk); TV.wszystkim('info', function (g) { var o = w[g.pid] && w[g.pid].v; return { tyt: '+' + R.liczba(d[g.pid] || 0), txt: o ? 'Dobrze: ' + o.d + ', źle: ' + o.z : '', mina: d[g.pid] > 0 ? 'radosc' : 'smutek' }; }); if (naj) TV.powiedz(naj.nick + ' ma głowę jak sortownia.'); await TV.czekaj(5);
   }
 
+  /* ---------- Złap byka ---------- */
+  async function byk() {
+    var z = TV.wez('byk', BYKI, 3), i, CZ = 16;
+    for (i = 0; i < 3; i++) {
+      var sl = z[i][0].split(' '), zly = sl.map(function (x) { return x.indexOf('*') >= 0; }).indexOf(true), czyste = sl.map(function (x) { return x.replace(/\*/g, ''); });
+      TV.scena('<div class="byk"><p class="kat">Złap byka, próba ' + (i + 1) + ' z 3</p><div class="tablica"><h2>' + czyste.map(function (x, j) { return '<span data-j="' + j + '">' + esc(x) + '</span>'; }).join(' ') + '</h2></div><div id="byk"></div><div class="kto"></div></div>', 'ogorek');
+      var w = await TV.zbierz({ typ: 'slowa', czas: CZ, dane: function () { return { pyt: 'Dotknij słowa z błędem', el: czyste }; }, przyjmij: function (g, v) { return czyste[v] !== undefined ? +v : undefined; } });
+      Dzwiek.graj('gwizd'); el('.byk [data-j="' + zly + '"]').className = 'zly'; el('#byk').textContent = z[i][1];
+      var pk = {}, ok = []; TV.gracze().forEach(function (g) { var o = w[g.pid], t = o && o.v === zly; pk[g.pid] = t ? R.pkt.quiz(o.ms, CZ * 1000 / TV.TEMPO) : 0; if (t) { ok.push(g); plus(g, 'byki'); } });
+      el('.byk .kto').innerHTML = ok.map(function (g) { return glowa(g, 'radosc'); }).join('');
+      swoje(TV.punkty(pk), 'Poprawnie: ' + z[i][1]); Dzwiek.graj(ok.length ? 'dobrze' : 'zle'); TV.powiedz(ok.length ? R.miks(['Byk złapany za rogi.', 'Pani od polskiego byłaby dumna.', 'Czerwony długopis poszedł w ruch.'])[0] : 'Byk uciekł. Nikt go nie zauważył.'); await TV.czekaj(4.5);
+    }
+  }
+
   /* ---------- Finał ---------- */
   async function final() {
     TV.scena('<div class="zapowiedz"><div class="ikona">' + IKONY.final + '</div><h1>Ostatni talerz</h1><p>Widzisz kategorię i stawiasz punkty. Dobra odpowiedź: stawka jest twoja. Zła: przepada.</p></div>', 'pomidor'); Dzwiek.graj('gong'); TV.czytaj('Finał! Ostatni talerz. Teraz można wygrać wszystko i wszystko stłuc.'); info('Finał', 'Zaraz stawiasz punkty.'); await TV.czekaj(7);
@@ -315,7 +330,7 @@ var Gry = (function () {
     mroz: '<svg viewBox="0 0 60 60"><g stroke="#1b1330" stroke-width="9" stroke-linecap="round"><path d="M30 6v48M9 18l42 24M51 18L9 42"/></g><g stroke="#bfe6ff" stroke-width="4.5" stroke-linecap="round"><path d="M30 6v48M9 18l42 24M51 18L9 42M24 10l6 6 6-6M24 50l6-6 6 6"/></g></svg>',
     x2: '<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" fill="#f3b229" stroke="#1b1330" stroke-width="3"/><path d="M14 23l12 15M26 23L14 38M34 27c1-6 12-5 11 1 0 4-7 6-11 11h12" stroke="#1b1330" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
-  return { pytania: pytania, final: final, mapaSvg: mapaSvg, PSOTY: PSOTY, pinezka: pinezka, naoko: naoko, kolejka: kolejka, sciema: sciema, ktoznas: ktoznas, trzepak: trzepak, refleks: refleks, kalambury: kalambury, melodia: melodia, tasma: tasma };
+  return { pytania: pytania, final: final, mapaSvg: mapaSvg, PSOTY: PSOTY, pinezka: pinezka, naoko: naoko, kolejka: kolejka, sciema: sciema, ktoznas: ktoznas, trzepak: trzepak, refleks: refleks, kalambury: kalambury, melodia: melodia, tasma: tasma, byk: byk };
 })();
 
 var GRY = {
@@ -328,5 +343,6 @@ var GRY = {
   refleks: { nazwa: 'Gwizdek', opis: 'Dotknij ekranu, gdy czajnik zagwiżdże. Falstart kosztuje.', tlo: 'kobalt', graj: Gry.refleks },
   kalambury: { nazwa: 'Kalambury', opis: 'Jedna osoba rysuje na telefonie, reszta zgaduje.', tlo: 'musztarda', graj: Gry.kalambury, min: 3 },
   melodia: { nazwa: 'Zanuć to', opis: 'Telewizor gra melodię, ty wybierasz tytuł.', tlo: 'burak', graj: Gry.melodia, dzwiek: 1 },
-  tasma: { nazwa: 'Taśma', opis: 'Prawda czy bzdura? Trzydzieści pięć sekund, każdy w swoim tempie.', tlo: 'morze', graj: Gry.tasma }
+  tasma: { nazwa: 'Taśma', opis: 'Prawda czy bzdura? Trzydzieści pięć sekund, każdy w swoim tempie.', tlo: 'morze', graj: Gry.tasma },
+  byk: { nazwa: 'Złap byka', opis: 'W zdaniu siedzi jeden błąd ortograficzny. Dotknij go pierwszy.', tlo: 'ogorek', graj: Gry.byk }
 };

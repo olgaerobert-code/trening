@@ -2,7 +2,7 @@
 //   node gra/narzedzia/test-gra.mjs [ile graczy] [tempo] [plan] [katalog na zrzuty]
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import { mkdirSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright');
-const [N = 4, TEMPO = 3, PLAN = 'pytania,pinezka,naoko,kolejka,sciema,ktoznas,trzepak,refleks,kalambury,melodia,tasma,pytania,final', KAT] = process.argv.slice(2);
+const [N = 4, TEMPO = 3, PLAN = 'pytania,pinezka,naoko,kolejka,sciema,ktoznas,trzepak,refleks,kalambury,melodia,tasma,byk,pytania,final', KAT] = process.argv.slice(2);
 const PORT = Number(process.env.PORT) || 8100 + process.pid % 800, URL0 = `http://localhost:${PORT}/`; if (KAT) mkdirSync(KAT, { recursive: true });
 const srv = spawn('node', [fileURLToPath(new URL('../serwer.mjs', import.meta.url)), PORT], { stdio: 'ignore' }); await new Promise(r => setTimeout(r, 700));
 const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); const bledy = [];
@@ -29,6 +29,7 @@ const bot = async (p, i) => {
     if (typ === 'abcd') { for (let k = 0; k < 8; k++) if (await p.locator('.mroz').count()) await kl('.mroz'); if (await p.locator('.zupa').count()) { if (KAT) await zdj(p, 'tel-zupa'); await p.evaluate(() => document.querySelectorAll('.zupa').forEach(e => e.remove())); } await kl(`.cztery button:not(:disabled) >> nth=${los(3)}`); }
     else if (typ === 'psota') { if (i < 3) { await kl(`.kto3 button >> nth=${i}`); if (i < 2) await kl(`#komu button >> nth=${los(N - 1)}`); } else await kl('[data-c=nic]'); }
     else if (typ === 'lista') await kl(`.lista button:not(:disabled) >> nth=${los(3)}`);
+    else if (typ === 'slowa') await kl(`.slowa button >> nth=${los(5)}`);
     else if (typ === 'tekst') { await p.fill('#txt', ['zielone kapcie', 'Trzy śledzie', 'stara ciotka', '<b>hak</b>'][i % 4]).catch(() => {}); await kl('.duzy'); }
     else if (typ === 'liczba') { for (const c of String(10 + los(3000))) await kl(`.klaw [data-x="${c}"]`); await kl('.klaw .ok'); }
     else if (typ === 'kolejka') { for (const k of [0, 1, 2]) await kl(`.opcje button >> nth=${k}`); await kl('#ok'); }

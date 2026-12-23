@@ -227,3 +227,15 @@ var MELODIE = [
   ['We Wish You a Merry Christmas', 160, 'G4:1 C5:1 C5:.5 D5:.5 C5:.5 B4:.5 A4:1 A4:1 A4:1 D5:1 D5:.5 E5:.5 D5:.5 C5:.5 B4:1 G4:1'],
   ['When the Saints Go Marching In', 176, 'C4:1 E4:1 F4:1 G4:5 C4:1 E4:1 F4:1 G4:5 C4:1 E4:1 F4:1 G4:2 E4:2 C4:2 E4:2 D4:4']
 ];
+
+/* Złap byka: [zdanie z jednym *błędnym* słowem, poprawny zapis] */
+var BYKI = [
+  ['Na polu rośnie żyto i *jenczmień*.', 'jęczmień'], ['Zapomniałem *wziąść* parasol z domu.', 'wziąć'], ['W lodówce *napewno* jest jeszcze sernik.', 'na pewno'],
+  ['Zjadłbym *conajmniej* trzy talerze pierogów.', 'co najmniej'], ['Sąsiad *włanczał* odkurzacz o szóstej rano.', 'włączał'], ['Krótki *rzart* rozbawił całą klasę.', 'żart'],
+  ['Największy żubr mieszka w *pószczy*.', 'puszczy'], ['Burza zaskoczyła *harceży* w lesie.', 'harcerzy'], ['Dziadek *uśmiechnoł* się pod wąsem.', 'uśmiechnął'],
+  ['Dzisiaj *wogóle* nie chce mi się zmywać.', 'w ogóle'], ['Ten żółw jest *poprostu* szybszy ode mnie.', 'po prostu'], ['Poszliśmy do lasu po *jerzyny*.', 'jeżyny'],
+  ['W zoo widzieliśmy *chipopotama* i żyrafę.', 'hipopotama'], ['Zupa *ogurkowa* stoi na kuchence.', 'ogórkowa'], ['Mam *narazie* dość tej gry.', 'na razie'],
+  ['Kucharz obtoczył kotlet w *bółce* tartej.', 'bułce'], ['Na strychu mieszka stary *dóch*.', 'duch'], ['Ciocia *pżyniosła* świeży makowiec.', 'przyniosła'],
+  ['Niestety nie *umię* grać na skrzypcach.', 'umiem'], ['Od samego rana boli mnie *brzóch*.', 'brzuch'], ['W tym *rokó* śnieg spadł późno.', 'roku'],
+  ['Mróz namalował na szybie *kfiaty*.', 'kwiaty'], ['Chleb leży na *pułce* w kuchni.', 'półce'], ['Wujek *pujdzie* z psem na spacer.', 'pójdzie']
+];

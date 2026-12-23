@@ -20,7 +20,7 @@ Program wypisze adres, który trzeba otworzyć na telewizorze.
 
 Pytania z psotami (zupa na telefon rywala, mróz, podwójna porcja), Pinezka (Polska, Europa,
 świat), Na oko, Po kolei, Ściema, Kto z nas?, Trzepanie dywanu, Gwizdek, Kalambury,
-Zanuć to, Taśma i finał „Ostatni talerz" ze stawianiem punktów. Od trzeciej rundy następną
+Zanuć to, Taśma, Złap byka i finał „Ostatni talerz" ze stawianiem punktów. Od trzeciej rundy następną
 minigrę wybiera ten, kto jest ostatni. Ściema, Kto z nas? i Kalambury potrzebują 3 osób,
 Zanuć to wymaga włączonego dźwięku. „Fory" usuwają młodszym jedną złą odpowiedź.
 

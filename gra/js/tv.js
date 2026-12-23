@@ -306,7 +306,7 @@ var TV = (function () {
     var zm = n > 1 ? r.slice(1).filter(function (g) { return g.pkt === r[n - 1].pkt; }) : [], kto = zm.map(function (g) { return g.nick; }).join(' i ');
     function nagroda(g, t) { if (g && !nag[g.pid]) nag[g.pid] = t; }
     nagroda(naj('oszukal'), 'Naczelna ściema wieczoru'); nagroda(naj('mapa', 2), 'Żywy atlas'); nagroda(naj('trzep', 20), 'Najszybsza trzepaczka'); nagroda(naj('zgadl'), 'Bystre oko');
-    nagroda(naj('slawa', 2), 'Dusza towarzystwa'); nagroda(naj('dobre', 3), 'Chodząca encyklopedia'); nagroda(naj('psoty', 2), 'Główny psotnik');
+    nagroda(naj('slawa', 2), 'Dusza towarzystwa'); nagroda(naj('byki', 2), 'Postrach byków'); nagroda(naj('dobre', 3), 'Chodząca encyklopedia'); nagroda(naj('psoty', 2), 'Główny psotnik');
     Dzwiek.graj('werbel', 2.2 / TEMPO); scena('<div class="tytulowa"><h1>A naczynia dziś ' + (zm.length > 1 ? 'zmywają' : 'zmywa') + '…</h1></div>', 'burak'); powiedz('Chwila prawdy.'); wszystkim('info', { tyt: 'Chwila prawdy', txt: 'Patrz na telewizor.' }); await czekaj(3);
     if (zm.length) {
       scena('<div class="zmywa"><div class="zlew ile' + Math.min(3, zm.length) + '"><div class="ekipa">' + zm.slice(0, 3).map(function (g) { return Postacie.rysuj(g.postac, 'smutek'); }).join('') + '</div>' + IKONY.zlew + '</div><h1' + (kto.length > 18 ? ' class="dlugi"' : '') + '>' + esc(kto) + '!</h1><p>Rękawice są w szufladzie.</p></div>', 'burak');

@@ -20,7 +20,8 @@ var Siec = (function () {
     this.kanaly = {};
     this.nr = 0;
     this.proba = 0;
-    this.zywe = false;
+    this.zywe = false;   // gniazdo otwarte
+    this.gotowe = false; // kanały przyjęte, można rozmawiać
     var ja = this;
     this.bicie = setInterval(function () { ja._bicie(); }, 20000);
     this._otworz();
@@ -45,7 +46,6 @@ var Siec = (function () {
         clearTimeout(limit);
         ja.proba = 0; ja.zywe = true; ja.czekaBicie = null;
         Object.keys(ja.kanaly).forEach(function (t) { ja._dolacz(t); });
-        ja.naStan(true);
       };
       ws.onmessage = function (e) {
         var m; try { m = JSON.parse(e.data); } catch (b) { return; }
@@ -54,17 +54,24 @@ var Siec = (function () {
         if (!k) return;
         if (m.event === 'broadcast') { if (m.payload && m.payload.event === 'g') k.cb(m.payload.payload); }
         else if (m.event === 'phx_reply' && m.ref === k.joinRef) {
-          if (m.payload.status === 'ok') { k.gotowy = true; k.kolejka.splice(0).forEach(function (d) { ja.nadaj(k.nazwa, d); }); if (k.naWejscie) k.naWejscie(); }
+          if (m.payload.status === 'ok') { k.gotowy = true; k.kolejka.splice(0).forEach(function (d) { ja.nadaj(k.nazwa, d); }); if (k.naWejscie) k.naWejscie(); ja._komplet(); }
           else { k.gotowy = false; ja._pozniej(m.topic); }
         } else if (m.event === 'phx_error' || (m.event === 'phx_close' && k.gotowy)) { k.gotowy = false; ja._pozniej(m.topic); }
       };
       ws.onclose = function () { clearTimeout(limit); if (ja.ws !== ws) return; ja._padlo(); };
       ws.onerror = function () {};
     },
+    /* „Połączone” dopiero, gdy serwer przyjął kanały: uśpiony Supabase budzi się kilka sekund i odrzuca pierwsze wejścia. */
+    _komplet: function () {
+      var k = this.kanaly;
+      if (this.gotowe || !Object.keys(k).every(function (t) { return k[t].gotowy; })) return;
+      this.gotowe = true; this.naStan(true);
+    },
     _padlo: function () {
       var ja = this;
       Object.keys(this.kanaly).forEach(function (t) { ja.kanaly[t].gotowy = false; });
-      if (this.zywe) { this.zywe = false; this.naStan(false); }
+      this.zywe = false;
+      if (this.gotowe) { this.gotowe = false; this.naStan(false); }
       this._ponow();
     },
     _ponow: function () {
@@ -73,7 +80,7 @@ var Siec = (function () {
       clearTimeout(this.budzik);
       this.budzik = setTimeout(function () { ja._otworz(); }, Math.min(6000, 400 * Math.pow(1.8, this.proba++)));
     },
-    _pozniej: function (t) { var ja = this; setTimeout(function () { if (ja.kanaly[t]) ja._dolacz(t); }, 1500); },
+    _pozniej: function (t) { var ja = this; setTimeout(function () { if (ja.kanaly[t]) ja._dolacz(t); }, 700); },
     _dolacz: function (t) {
       var k = this.kanaly[t];
       k.gotowy = false; k.joinRef = String(this.nr + 1);
