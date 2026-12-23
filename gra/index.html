@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kto zmywa? Domowy teleturniej</title>
+<meta name="description" content="Teleturniej na telewizor. Telefony są pilotami, ostatni gracz staje przy zlewie.">
+<meta name="theme-color" content="#1d3f9b">
+<link rel="icon" href="ikona.svg">
+<link rel="preload" href="fonty/Paytone.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styl.css?v=1">
+</head>
+<body>
+<noscript>Ta gra potrzebuje JavaScriptu.</noscript>
+<script src="dane/mapy.js?v=1"></script>
+<script src="dane/quiz.js?v=1"></script>
+<script src="dane/zadania.js?v=1"></script>
+<script src="js/rdzen.js?v=1"></script>
+<script src="js/postacie.js?v=1"></script>
+<script src="js/siec.js?v=1"></script>
+<script src="js/dzwiek.js?v=1"></script>
+<script src="js/tv.js?v=1"></script>
+<script src="js/gry.js?v=1"></script>
+<script src="js/pilot.js?v=1"></script>
+<script src="vendor/qrcode.js?v=1"></script>
+<script>
+(function () {
+  var q = location.search, k = (/[?&]k=([a-z]{4})/i.exec(q) || [])[1];
+  // Telefon bez kodu dostaje pole na kod. Wszystko większe jest telewizorem.
+  var telefon = Math.min(screen.width, screen.height) < 600 && matchMedia('(pointer: coarse)').matches && !/TV|Tizen|Web0S|WebOS|BRAVIA|AFT/i.test(navigator.userAgent);
+  if (k) Pilot.uruchom(k.toUpperCase());
+  else if (/[?&]tv\b/.test(q) || !(telefon || /[?&]pilot\b/.test(q))) TV.uruchom();
+  else Pilot.uruchom();
+})();
+</script>
+</body>
+</html>

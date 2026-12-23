@@ -1,0 +1,21 @@
+// Kontrola banku pytań: kształt, powtórki, luki, długości. node gra/narzedzia/test-dane.mjs
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+const c = vm.createContext({});
+for (const p of ['quiz', 'zadania', 'mapy']) vm.runInContext(readFileSync(new URL(`../dane/${p}.js`, import.meta.url), 'utf8'), c);
+let bledy = 0, ile = 0;
+const ok = (w, opis) => { ile++; if (!w) { bledy++; console.log('BŁĄD', opis); } };
+const unik = (t, n) => { const s = new Set(); t.forEach(x => { ok(!s.has(x), `${n}: powtórka „${x}”`); s.add(x); }); };
+const q = Object.values(c.QUIZ).flatMap(k => k.pyt);
+q.forEach(p => { ok(p.length === 5 && p.every(x => typeof x === 'string' && x), 'quiz: ' + p[0]); ok(new Set(p.slice(1)).size === 4, 'quiz, te same odpowiedzi: ' + p[0]); ok(p.slice(1).every(x => x.length <= 46), 'quiz, za długa odpowiedź: ' + p[0]); });
+unik(q.map(p => p[0]), 'quiz');
+c.MIEJSCA.forEach(m => { const r = c.MAPY[m[0]] && c.MAPY[m[0]].ramka; ok(r && m[3] > r[0] && m[3] < r[2] && m[2] > r[1] && m[2] < r[3], 'poza mapą: ' + m[1]); });
+unik(c.MIEJSCA.map(m => m[1]), 'miejsca');
+c.NAOKO.forEach(n => ok(n.length === 4 && Number.isFinite(n[1]), 'na oko: ' + n[0]));
+c.KOLEJKA.forEach(k => ok(k[1].length === 4 && k[2].length === 4, 'kolejka: ' + k[0])); unik(c.KOLEJKA.map(k => k[0] + k[1]), 'kolejka');
+c.SCIEMA.forEach(s => ok(s[0].split('____').length === 2 && s[2].length === 3 && !s[2].includes(s[1]), 'ściema: ' + s[0]));
+c.TASMA.forEach(t => ok(t.length === 2 && (t[1] === 0 || t[1] === 1), 'taśma: ' + t[0])); unik(c.TASMA.map(t => t[0]), 'taśma');
+unik(c.HASLA, 'hasła'); unik(c.KTOZNAS, 'kto z nas'); unik(c.MELODIE.map(m => m[0]), 'melodie');
+c.MELODIE.forEach(m => m[2].split(' ').forEach(n => ok(/^([A-G]#?\d|r):\d*\.?\d+$/.test(n), `melodia ${m[0]}: ${n}`)));
+console.log(`quiz ${q.length}, miejsca ${c.MIEJSCA.length}, na oko ${c.NAOKO.length}, kolejka ${c.KOLEJKA.length}, ściema ${c.SCIEMA.length}, kto z nas ${c.KTOZNAS.length}, taśma ${c.TASMA.length}, hasła ${c.HASLA.length}, melodie ${c.MELODIE.length}`);
+console.log(bledy ? `${bledy} błędów` : `OK, ${ile} sprawdzeń`); process.exit(bledy ? 1 : 0);
