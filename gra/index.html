@@ -3,39 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kto zmywa? Domowy teleturniej</title>
-<meta name="description" content="Teleturniej i miejska rozróba na telewizor. Telefony są pilotami, ostatni gracz staje przy zlewie.">
-<meta name="theme-color" content="#1d3f9b">
+<title>Krzywogród: gangsterka na telewizor i telefony</title>
+<meta name="description" content="Otwarte miasto 3D na telewizorze, telefony zamiast padów. Kradnij auta, uciekaj policji, rób misje dla babci Haliny.">
+<meta name="theme-color" content="#14121c">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="ikona.svg">
-<link rel="preload" href="fonty/Paytone.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styl.css?v=3">
+<link rel="preload" href="fonty/Bungee.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styl.css?v=5">
 </head>
 <body>
 <noscript>Ta gra potrzebuje JavaScriptu.</noscript>
-<script src="dane/mapy.js?v=3"></script>
-<script src="dane/quiz.js?v=3"></script>
-<script src="dane/zadania.js?v=3"></script>
-<script src="js/rdzen.js?v=3"></script>
-<script src="js/postacie.js?v=3"></script>
-<script src="js/siec.js?v=3"></script>
-<script src="js/dzwiek.js?v=3"></script>
-<script src="js/plan.js?v=3"></script>
-<script src="js/swiat.js?v=3"></script>
-<script src="js/kamera.js?v=3"></script>
-<script src="js/lacze.js?v=3"></script>
-<script src="js/miasto.js?v=3"></script>
-<script src="js/tv.js?v=3"></script>
-<script src="js/gry.js?v=3"></script>
-<script src="js/pilot.js?v=3"></script>
-<script src="vendor/qrcode.js?v=3"></script>
+<script src="js/rdzen.js?v=5"></script>
+<script src="js/ikony.js?v=5"></script>
+<script src="js/postacie.js?v=5"></script>
+<script src="js/siec.js?v=5"></script>
+<script src="js/lacze.js?v=5"></script>
+<script src="js/plan.js?v=5"></script>
+<script src="js/mapa.js?v=5"></script>
 <script>
 (function () {
-  var q = location.search, k = (/[?&]k=([a-z]{4})/i.exec(q) || [])[1];
+  var q = location.search, k = (/[?&]k=([a-z]{4})/i.exec(q) || [])[1], V = '?v=5';
   // Telefon bez kodu dostaje pole na kod. Wszystko większe jest telewizorem.
   var telefon = Math.min(screen.width, screen.height) < 600 && matchMedia('(pointer: coarse)').matches && !/TV|Tizen|Web0S|WebOS|BRAVIA|AFT/i.test(navigator.userAgent);
-  if (k) Pilot.uruchom(k.toUpperCase());
-  else if (/[?&]tv\b/.test(q) || !(telefon || /[?&]pilot\b/.test(q))) TV.uruchom();
-  else Pilot.uruchom();
+  var pilot = k || (!/[?&]tv\b/.test(q) && (telefon || /[?&]pilot\b/.test(q)));
+  // Telefon nie pobiera silnika 3D, tylko pada.
+  var pliki = pilot ? ['js/pilot.js'] : ['vendor/three.min.js', 'vendor/qrcode.js', 'js/dzwiek.js', 'js/swiat.js', 'js/misje.js', 'js/modele.js', 'js/miasto3d.js', 'js/scena3d.js', 'js/gra.js', 'js/tv.js'], n = 0;
+  (function dalej() {
+    if (n === pliki.length) { if (pilot) Pilot.uruchom(k ? k.toUpperCase() : ''); else TV.uruchom(); return; }
+    var s = document.createElement('script'); s.src = pliki[n++] + V; s.onload = dalej; s.onerror = function () { document.body.textContent = 'Nie udało się pobrać gry. Odśwież stronę.'; }; document.body.appendChild(s);
+  })();
 })();
 </script>
 </body>

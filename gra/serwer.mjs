@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Serwer lokalny „Kto zmywa?”: strona + przekaźnik na domowe Wi-Fi, bez internetu i bez paczek.
+// Serwer lokalny gry „Krzywogród”: strona + przekaźnik na domowe Wi-Fi, bez internetu i bez paczek.
 //   node gra/serwer.mjs [port]
 // Przekaźnik mówi tym samym protokołem co Supabase Realtime (tylko broadcast).
 import { createServer } from 'node:http';
@@ -71,4 +71,4 @@ http.on('upgrade', (q, g) => {
   g.on('error', () => {});
   g.on('close', () => [...moje].forEach(wyjdz));
 });
-http.listen(PORT, () => console.log(`\n  KTO ZMYWA? gotowe.\n\n  Na telewizorze otwórz:  http://${ip()}:${PORT}/\n  Telefony: to samo Wi-Fi, zeskanujcie kod z ekranu.\n\n  Ctrl+C kończy.\n`));
+http.listen(PORT, () => console.log(`\n  KRZYWOGRÓD gotowy.\n\n  Na telewizorze otwórz:  http://${ip()}:${PORT}/\n  Telefony: to samo Wi-Fi, zeskanujcie kod z ekranu.\n\n  Ctrl+C kończy.\n`));
