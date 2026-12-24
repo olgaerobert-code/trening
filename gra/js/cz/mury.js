@@ -381,7 +381,7 @@
         });
         zaluzja(11198, OS - 22, 15, 44, 109.4);
         // długi, biały transparent na rusztowaniu nad koroną muru
-        (function () { var y0 = OS - 336, y1 = OS - 196; czw([[11236, 73, y0], [11236, 73, y1], [11236, 87.6, y1], [11236, 87.6, y0]], [-1, 0, 0], BIEL, T.ban); czw([[11236.8, 73, y0], [11236.8, 73, y1], [11236.8, 87.6, y1], [11236.8, 87.6, y0]], [1, 0, 0], '#e4e0d6', T.bia); [0, 1, 2, 3, 4].forEach(function (n) { var y = y0 + 2 + n * 34; pret([11238, 58, y], [11238, 87, y], 0.7, 0.7, 3, STAL, T.glaz); }); })();
+        (function () { var y0 = OS - 302, y1 = OS - 162; czw([[11236, 73, y0], [11236, 73, y1], [11236, 87.6, y1], [11236, 87.6, y0]], [-1, 0, 0], BIEL, T.ban); czw([[11236.8, 73, y0], [11236.8, 73, y1], [11236.8, 87.6, y1], [11236.8, 87.6, y0]], [1, 0, 0], '#e4e0d6', T.bia); [0, 1, 2, 3, 4].forEach(function (n) { var y = y0 + 2 + n * 34; pret([11238, 58, y], [11238, 87, y], 0.7, 0.7, 3, STAL, T.glaz); }); })();
         // granitowe podium: trzy stopnie, środkiem czerwony dywan; szpaler kul bukszpanu pod murem
         [[11160, 0, 90, 4.8], [11174, 4.8, 83, 9.4], [11188, 9.4, 76, 14]].forEach(function (s) { for (var j = 0; j < 4; j++) kloc(s[0], OS - s[2] + j * s[2] / 2, 11232 - s[0], s[2] / 2, s[1], s[3], BIEL, T.gra, j === 0 ? [0, 1, 5] : j === 3 ? [1, 2, 5] : [0, 1, 2, 5]); kloc(s[0] - 0.5, OS - 13, 15, 26, s[1], s[3] + 0.3, BIEL, T.dyw, [1, 5]); }); [-68, -56, -44, -32, 32, 44, 56, 68].forEach(function (d) { obrot(11217, OS + d, [[14, 3.4], [19, 6.2], [25.4, 0]], 6, '#c4d2b8', T.zyw, BIEL); }); [-1, 1].forEach(function (s) { tuja(11167, OS + s * 85, 4.8); });
       })();
