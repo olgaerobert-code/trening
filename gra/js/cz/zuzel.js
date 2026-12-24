@@ -51,6 +51,7 @@
 
   Czestochowa.dodaj({
     id: 'zuzel', nazwa: 'Arena żużlowa', pola: 1, widok: { x: CX - 20, y: CY + 132, r: 90 },
+    bezSniegu: function (x, h, y) { var dx = Math.max(0, Math.abs(x - CX) - SZ), dy = y - CY, d = Math.atan2(dx, dy) * 180 / PI; return h < 110 && Math.hypot(dx, dy) < (d > 148 ? RZ + 24 : TR + rzedow(d) * TD + 3); }, // tor, murawa i trybuny są odgarnięte, śnieg leży na wale i na dachu
     plan: function (B) {
       var yp = CY - RZ, yd = CY + RZ, a, b, k;
       /* tor i wjazd są twarde, murawa miękka */

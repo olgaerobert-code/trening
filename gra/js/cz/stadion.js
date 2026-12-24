@@ -78,6 +78,7 @@
 
   Czestochowa.dodaj({
     id: 'stadion', nazwa: 'Stadion Rakowa', pola: 2, widok: { x: OX, y: OY, r: 120 },
+    bezSniegu: function (x, h) { return h < 122; }, // podgrzewana murawa i odśnieżone trybuny, śnieg leży tylko na dachu
     plan: function (B) {
       function blok(x, y, x2, y2, z) { B.mur(Math.min(x, x2), Math.min(y, y2), Math.abs(x2 - x), Math.abs(y2 - y), z); }
       TR.forEach(function (t) { // trybuny schodkami, żeby kamera i pociski znały prawdziwy skos; z przodu razem z bandami

@@ -38,6 +38,7 @@
 
   var m = Czestochowa.dodaj({
     id: 'zapalki', nazwa: 'Muzeum Zapałek', pola: 1, widok: { x: 10550, y: 2240, r: 60 },
+    bezSniegu: function (x, h, y) { return x > SX - 12 && x < OX1 + 6 && y > PY - 104 && y < PY + 26; }, // etykieta pudełka ma być czytelna także zimą
 
     plan: function (B) {
       var y;
