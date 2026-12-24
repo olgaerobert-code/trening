@@ -306,6 +306,7 @@ var Plan = (function () {
     if (ZW) widoki.push({ x: ZW.x, y: ZW.y, r: ZW.r || 60, id: m.id, nazwa: m.nazwa, n: widoki.length });
   });
 
+  wstaw({ x: 2828, y: 2611, w: 34, h: 34, z: 8, dach: '#8a8478', mur: '#b9b2a4', styl: 'klomb', okna: 0, znak: '', kw: kwartaly.filter(function (q) { return q.typ === 'R'; })[0] }); // klomb na Rynku, zimą wyrasta z niego choinka; na końcu, żeby nie przesunąć losowania miasta
   return { X: X, Y: Y, SZER: CALA, MIASTO: SZER, WYS: WYS, NM: NM, DOL: DOL, azyl: azyl, widoki: widoki, wDolinie: wDolinie, brzeg: brzeg, naJezdni: function (x, y) { return naDrodze(x, y, POL); }, POL: POL, MARG: MARG, LAD: LAD, kwartaly: kwartaly, budynki: budynki, drzewa: drzewa, woda: woda, graty: graty, murki: murki, parking: parking, strefy: strefy, ozdoby: ozdoby, wezly: wezly, krawedzie: krawedzie, rampy: rampy, lampy: lampy, krasnale: krasnale, MOLO: MOLO,
     nastepny: nastepny, najblizszy: najblizszy, droga: droga, wjazd: wjazd, blisko: blisko, kwartal: kwartal, mokro: mokro, wWodzie: wWodzie, wBudynku: wBudynku, trawa: trawa, naUlicy: naUlicy, widac: widac, najazd: najazd, ulica: ulica };
 })();

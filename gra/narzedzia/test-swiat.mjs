@@ -1,13 +1,14 @@
 /* Rozgrywka bez obrazu. Boty grają rundę rywalizacji (2–10 osób) i przechodzą całą fabułę.
    node narzedzia/test-swiat.mjs            wszystko naraz (kilka minut)
    node narzedzia/test-swiat.mjs rywal 4 | misja zupa | bron x   pojedynczy przypadek
+   node narzedzia/test-swiat.mjs pasazer    jazda razem: wsiadanie, strzał z okna, zmiany kierowcy, wypadki; misja vany razem: misja we dwoje w jednym aucie
    PONOW=1 node narzedzia/test-swiat.mjs misja bank   na każdym etapie bot raz ginie i prosi o „jeszcze raz”
    node narzedzia/test-swiat.mjs rywale 3   jeden człowiek (gra za niego bot) i 1–3 rywali z komputera (js/rywale.js);
                                             JA=0: człowiek stoi, SEK=300: długość rundy w sekundach, HZ=30: rzadsze kroki, dwa razy szybciej */
 import { createRequire } from 'module'; import { spawn } from 'child_process'; import { fileURLToPath } from 'url';
-const req = createRequire(import.meta.url), P = globalThis.Plan = req('../js/plan.js'), S = globalThis.Swiat = req('../js/swiat.js'), M = req('../js/misje.js'), [co, arg] = process.argv.slice(2), los = (a, b) => a + Math.random() * (b - a);
+const req = createRequire(import.meta.url), P = globalThis.Plan = req('../js/plan.js'), S = globalThis.Swiat = req('../js/swiat.js'), M = req('../js/misje.js'), [co, arg, razem] = process.argv.slice(2), los = (a, b) => a + Math.random() * (b - a);
 if (!co) {
-  const zad = [['bron', 'wszystkie']].concat([2, 4, 7, 10].map(n => ['rywal', n])).concat([['rywale', 3]]).concat(M.lista().map(m => ['misja', m.id])); let zle = 0, i = 0;
+  const zad = [['bron', 'wszystkie']].concat([2, 4, 7, 10].map(n => ['rywal', n])).concat([['rywale', 3], ['pasazer', 'x'], ['misja', 'vany', 'razem'], ['misja', 'final', 'razem']]).concat(M.lista().map(m => ['misja', m.id])); let zle = 0, i = 0;
   await Promise.all(Array.from({ length: 4 }, async () => { while (i < zad.length) { const z = zad[i++]; await new Promise(ok => { const p = spawn(process.execPath, [fileURLToPath(import.meta.url), ...z.map(String)]); let t = ''; p.stdout.on('data', d => t += d); p.stderr.on('data', d => t += d); p.on('close', k => { if (k) zle++; console.log((k ? 'ŹLE ' : 'ok  ') + z.join(' ') + '  ' + t.trim().split('\n').slice(-(k ? 6 : 1)).join('\n')); ok(); }); }); } }));
   process.exit(zle ? 1 : 0);
 }
@@ -21,6 +22,18 @@ function mysl(W, g, cel) {
   if (g.auto && !woda && h < 330 && v > 240 && !cel?.ruch) { g.auto.vx *= 0.93; g.auto.vy *= 0.93; } // hamuje przed zakrętem
   if (v < 12 && d > 40) { if (++b.s > 12) { b.c = 9; b.s = 0; b.w = undefined; b.r = los(-1.2, 1.2); } } else b.s = 0; if (b.c > 0) { b.c--; const [x, y] = g.k, a = b.r + (g.auto ? 3.14 : 1.2); g.k = [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]; }
 }
+/* każdy w aucie ma w nim dokładnie jedno miejsce, auto z pasażerem ma kierowcę, a miejsc nie ubywa ani nie przybywa */
+function calosc(W) {
+  for (const g of W.gracze) { const c = g.auto; if (!c) continue; const n = (c.kto === g ? 1 : 0) + (c.pas || []).filter(q => q === g).length; if (n !== 1) return `${g.nick} siedzi w aucie ${n} razy`; if (!W.auta.includes(c)) return g.nick + ' siedzi w aucie, którego nie ma'; if (g.stan !== 'ok') return `${g.nick} jest w aucie i ma stan ${g.stan}`; if (Math.hypot(g.x - c.x, g.y - c.y) > 60) return g.nick + ' został w tyle za autem'; }
+  for (const c of W.auta) { const p = c.pas || []; if (p.length && !c.kto) return c.typ + ': pasażerowie bez kierowcy'; if (p.length > (c.T.moto ? 1 : c.typ === 'bus' ? 5 : 3)) return c.typ + ': za dużo osób'; if (c.kto && c.kto.auto !== c) return c.typ + ': kierowca jest gdzie indziej'; if (p.some(q => q.auto !== c || !W.gracze.includes(q))) return c.typ + ': obcy pasażer'; }
+  return '';
+}
+/* druga osoba w misji: dosiada się do auta bota, strzela z okna, a gdy bot wysiada, wysiada i ona */
+function towarzysz(W, g, p) {
+  p.hp = Math.min(100, p.hp + 0.2); p.atak = 0; if (W.scenka || p.stan !== 'ok') return; if (p.gw && W.t % 40 < 0.1) W.czysty(p); const c = g.auto;
+  if (p.auto) { if ((!c || !W.pasazer(p)) && W.jazda(p.auto) < 120) W.akcja(p); /* prowadzi bot, więc za kierownicą druga osoba nie zostaje */ } else if (c && c.z < 15 && g.stan === 'ok') { g.k = [0, 0]; g.gaz = 0; c.vx *= 0.8; c.vy *= 0.8; p.x = c.x - Math.sin(c.a) * (c.r + 14); p.y = c.y + Math.cos(c.a) * (c.r + 14); p.z = c.z; if (W.jazda(c) < 90) W.akcja(p); } else if (g.stan === 'ok' && Math.hypot(g.x - p.x, g.y - p.y) > 300) { p.x = g.x; p.y = g.y; }
+  const l = W.ludzie.filter(q => q.rola === 'zbir' && q.stan === 'idzie').sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (l && Math.hypot(l.x - p.x, l.y - p.y) < 330) { if (!p.arsenal.korek) W.dajBron(p, 'korek'); W.wezBron(p, 'korek'); p.patrzy = Math.atan2(l.y - p.y, l.x - p.x); p.atak = 1; }
+}
 if (co === 'bron') { // każda broń: trafia rywala, przechodnia i auto, zużywa amunicję, przeładowuje się
   const zle = [], spr = (w, t) => { if (!w) zle.push(t); }, wyn = [];
   for (const id of S.KOLEJ) {
@@ -33,6 +46,54 @@ if (co === 'bron') { // każda broń: trafia rywala, przechodnia i auto, zużywa
     if (B.mag && B.mag > 1) { cel = null; g.arsenal[id] = B.mag * 2; W.wezBron(g, id); g.bron = id; g.laduje = 0; g.mag[id] = B.mag; zd = {}; g.atak = 1; let k = 0; while (!g.laduje && k++ < 1500) kr(1); spr(zd.przeladuj === 1, id + ': nie przeładowuje się'); spr(W.wMag(g) === 0, id + ': przeładowanie za wcześnie'); spr(g.arsenal[id] === B.mag, `${id}: zły stan ${g.arsenal[id]}`); const s0 = zd.strzal; kr(Math.floor(B.prz * 60) - 4); spr(zd.strzal === s0, id + ': strzela w trakcie przeładowania'); g.atak = 0; kr(12); spr(W.wMag(g) === B.mag, id + ': magazynek niepełny ' + W.wMag(g)); }
   }
   if (zle.length) throw Error(zle.join('; ')); console.log('wszystkie bronie działają; czas pokonania rywala: ' + wyn.join(', '));
+} else if (co === 'pasazer') { // jazda razem: każdy przypadek na świeżym świecie, po każdym kroku sprawdzamy, czy nikt nie utknął ani nie zniknął
+  const zle = [], spr = (w, t) => { if (!w) zle.push(t); }, ul = P.krawedzie.map(e => [P.wezly[e[0]], P.wezly[e[1]]]).filter(([a, b]) => a.y === b.y && b.x > a.x && b.x < P.MIASTO).sort((p, q) => q[1].x - q[0].x - p[1].x + p[0].x)[0], X = ul[0].x + 150, Y = ul[0].y + 34, info = (W, t) => W.inf.some(z => z.tekst === t);
+  const nowy = (n, o = {}) => { const W = S.nowy({ tryb: 'fabula', gracze: Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, nick: 'G' + i, postac: 'x' })), ...o }); W.ile = {}; W.inf = []; W.gracze.forEach((g, i) => { g.nietyk = 0; g.x = X - 200 + i * 20; g.y = Y + 40; }); return W; };
+  const G = (W, n, f) => { for (let i = 0; i < n; i++) { if (f) f(i); W.krok(1 / 60); for (const z of W.zd) { W.ile[z.co] = (W.ile[z.co] || 0) + 1; if (z.co === 'info') W.inf.push(z); } W.zd.length = 0; const b = calosc(W); if (b) { spr(0, b); return; } } };
+  const pusto = W => { W.auta = W.auta.filter(c => c.kto); W.ludzie.length = 0; }, obok = (g, c, d = 24) => { g.x = c.x - Math.sin(c.a) * d; g.y = c.y + Math.cos(c.a) * d; g.z = 0; }, zaloga = (W, typ = 'sedan', o) => { const c = W.auto(typ, X, Y, 0, o || {}); W.auta = W.auta.filter(q => q === c || Math.hypot(q.x - X, q.y - Y) > 260); W.gracze.forEach((g, i) => { obok(g, c, i ? 24 : -24); W.akcja(g); }); return c; };
+  { // dwoje: wsiadanie, jazda, strzał z okna, wysiadanie kierowcy, powrót, wyjście kierowcy z gry
+    const W = nowy(2), [a, b] = W.gracze, c = zaloga(W); spr(c.kto === a && b.auto === c && W.pasazer(b) && !W.pasazer(a), 'drugi gracz nie usiadł jako pasażer'); spr(info(W, 'Jedziesz jako pasażer') || W.zd.some(z => z.tekst === 'Jedziesz jako pasażer'), 'brak napisu dla pasażera');
+    G(W, 60 * 3, () => { pusto(W); a.gaz = 1; b.ham = 1; b.reczny = 1; b.k = [-1, 0]; }); spr(c.x > X + 300 && Math.hypot(b.x - c.x, b.y - c.y) < 1, 'pasażer nie jedzie z autem albo nim steruje: ' + Math.round(c.x - X)); spr(!(b.st.droga > 0) && a.st.droga > 0, 'przejechana droga liczy się pasażerowi');
+    W.dajBron(b, 'korek'); W.wezBron(b, 'korek'); const l = W.czlowiek(c.x + 60, c.y + 110); let hp = l.hp; G(W, 50, i => { a.gaz = 0; a.ham = c.vf > 5 ? 1 : 0; W.auta = W.auta.filter(q => q === c); W.ludzie = [l]; l.x = c.x; l.y = c.y + 110; b.patrzy = Math.PI / 2; b.atak = i > 5 ? 1 : 0; hp = Math.min(hp, l.hp); }); b.atak = 0; spr(W.ile.strzal > 0 && hp < 30, 'pasażer nie trafia z okna'); spr(a.hp === 100 && b.hp === 100 && c.hp === c.T.hp, 'pasażer postrzelił swoich'); spr(b.sc > 0 && !a.sc && !a.gw, 'gwiazdki za strzały pasażera: kierowca ' + a.sc);
+    G(W, 90, () => { a.ham = c.vf > 5 ? 1 : 0; }); W.akcja(a); spr(!a.auto && c.kto === b && !W.pasazer(b) && !c.pas.length, 'pasażer nie przejął kierownicy'); G(W, 60, () => { pusto(W); b.reczny = b.ham = 0; b.gaz = 1; }); spr(info(W, 'Teraz ty prowadzisz') && c.vf > 60, 'nowy kierowca nie jedzie');
+    c.vx = c.vy = 0; obok(a, c); W.akcja(a); spr(W.pasazer(a) && c.kto === b, 'były kierowca nie wsiadł z powrotem'); W.usun('p1'); spr(c.kto === a && a.auto === c, 'po wyjściu kierowcy z gry auto nie ma kierowcy'); G(W, 30); W.akcja(a); spr(!a.auto && !c.kto, 'ostatni nie wysiadł');
+  }
+  { // czworo: pełne auto, pasażer wysiada sam, szpital kierowcy, wybuch
+    const W = nowy(5), [a, b, d, e, f] = W.gracze, c = zaloga(W); spr(c.kto === a && c.pas.length === 3 && !f.auto, 'w aucie ma być kierowca i trzech pasażerów: ' + c.pas.length); G(W, 40); spr(info(W, 'Nie ma wolnego miejsca'), 'pełne auto milczy'); W.akcja(d); spr(!d.auto && c.pas.length === 2 && c.pas[0] === b && c.pas[1] === e, 'pasażer nie wysiadł sam'); obok(d, c); W.akcja(d);
+    W.rana(a, 1e4); spr(a.stan === 'nie' && !a.auto && c.kto === b, 'kierowca w szpitalu, a auto bez kierowcy'); G(W, 60 * 5, () => { pusto(W); }); spr(a.stan === 'ok' && !a.auto, 'kierowca nie wrócił ze szpitala');
+    [b, d, e].forEach(g => { g.nietyk = 0; g.hp = 100; }); c.hp = 0; c.pali = 0.05; G(W, 6); spr(c.wrak && [b, d, e].every(g => !g.auto && g.stan !== 'ok'), 'po wybuchu ktoś został w aucie'); spr(new Set([b, d, e].map(g => Math.round(g.x) + ':' + Math.round(g.y))).size === 3, 'po wybuchu leżą w jednym miejscu'); G(W, 60 * 12); spr(W.gracze.every(g => g.stan === 'ok' && !g.auto), 'po wybuchu nie wszyscy wstali');
+  }
+  { // utonięcie: wszyscy pływają, w śmigłowcu też
+    for (const typ of ['sedan', 'smig']) { const W = nowy(3), c = zaloga(W, typ), m = P.MOLO; c.x = m.x + 260; c.y = m.y + 700; c.z = typ === 'smig' ? 2 : 0; spr(P.mokro(c.x, c.y), 'test: to nie woda'); G(W, 60); spr(c.tonie && W.gracze.every(g => !g.auto && g.plywa), typ + ': ktoś tonie z autem'); G(W, 60 * 5); spr(!W.auta.includes(c) && W.gracze.every(g => !g.auto), typ + ': wrak nie zniknął'); }
+  }
+  { // motor bierze jedną osobę, a zderzenie zrzuca oboje; autobus pięć
+    let W = nowy(3), c = zaloga(W, 'motor'); spr(c.pas.length === 1 && !W.gracze[2].auto, 'na motorze ma być jeden pasażer'); c.vx = 420; const b = P.budynki.find(q => q.w > 80 && q.h > 80 && !q.nis && (q.z === undefined || q.z > 40) && q.x > 1500 && q.x < 5000); c.x = b.x - 40; c.y = b.y + b.h / 2; c.a = 0; G(W, 30, () => { pusto(W); }); spr(!c.kto && W.gracze.every(g => !g.auto), 'po wywrotce ktoś siedzi na motorze'); spr(W.inf.filter(z => /Wylot/.test(z.tekst)).length === 2, 'wylot z siodełka nie objął obojga');
+    W = nowy(6); c = zaloga(W, 'bus'); spr(c.pas.length === 5 && W.gracze.every(g => g.auto === c), 'autobus ma zabrać sześć osób'); G(W, 40); W.akcja(W.gracze[0]); spr(c.kto === W.gracze[1] && c.pas.length === 4, 'autobus: zły następny kierowca'); G(W, 60); while (c.kto) W.akcja(c.kto); spr(W.gracze.every(g => !g.auto) && !c.pas.length, 'autobus nie opustoszał');
+  }
+  { // dziupla i lakiernia: płaci i zarabia kierowca, wysiadają i czyszczą się wszyscy
+    const W = nowy(3), [a, b, d] = W.gracze, c = zaloga(W), l = W.strefa('lakiernia', a), z = W.strefa('dziupla', a); a.kasa = 200; b.gw = 2; b.sc = 2.2; c.x = l.x; c.y = l.y; c.vx = c.vy = 0; G(W, 4, () => { pusto(W); }); spr(!b.gw && a.kasa === 150 && b.kasa < 60, 'lakiernia nie zgubiła policji pasażera: ' + [b.gw, a.kasa]);
+    c.x = z.x; c.y = z.y; c.skad = null; G(W, 3); spr(!W.auta.includes(c) && !a.auto && !b.auto && !d.auto && a.kasa > 200, 'dziupla nie wzięła auta z pasażerami'); spr(b.kasa < 60, 'dziupla zapłaciła pasażerowi');
+  }
+  { // skrzynka dla wszystkich w aucie, monety dla kierowcy
+    const W = nowy(2), [a, b] = W.gracze, c = zaloga(W); W.gracze.reverse(); W.skrzynki.push({ x: c.x, y: c.y, co: 'sikawka', t: 0 }); W.moneta(c.x, c.y, 20, 1); G(W, 60, () => { pusto(W); }); spr(a.arsenal.sikawka && b.arsenal.sikawka, 'skrzynka nie dla wszystkich'); spr(a.kasa >= 20 && !b.kasa, 'monety nie dla kierowcy: ' + [a.kasa, b.kasa]);
+  }
+  { // misja: rozmowa wysadza oboje, punkt zapisu pamięta role, w kółku misji liczy się też pasażer
+    const W = nowy(2), mi = M.start(W, []), [a, b] = W.gracze, kto = M.lista()[0]; W.gracze.reverse(); const c = zaloga(W), p = M.miejsce(kto.kto); spr(c.kto === b, 'test: miał prowadzić drugi'); c.x = p.x; c.y = p.y + 30; G(W, 1); mi.rusz(kto.id); spr(W.scenka && !a.auto && !b.auto && !c.kto && !c.pas.length, 'rozmowa nie wysadziła wszystkich'); spr(Math.hypot(a.x - b.x, a.y - b.y) > 8, 'w rozmowie stoją jedno w drugim');
+    for (let i = 0; i < 40 && W.scenka; i++) { mi.pomin(); G(W, 10); } const w = mi.S.auta.a; obok(a, w, -24); W.akcja(a); obok(b, w); W.akcja(b); G(W, 30); spr(w.kto === a && W.pasazer(b), 'auto misji: role'); const g0 = mi.cel(a), g1 = mi.cel(b); spr(g0 && g1 && g0.x === g1.x && g0.y === g1.y, 'pasażer ma inny cel niż kierowca'); W.rana(a, 1e4); W.rana(b, 1e4); G(W, 20); spr(!mi.wTrakcie() && W.ponow, 'test: misja miała się nie udać'); mi.ponow(); G(W, 4); const w2 = mi.S.auta.a; spr(w2 && w2.kto === a && b.auto === w2 && W.pasazer(b), '„jeszcze raz” pomyliło role: ' + [w2 && w2.kto && w2.kto.pid, !!b.auto]);
+  }
+  { // rywalizacja: do stojącego auta człowieka wsiada się jako pasażer, do pędzącego nie, a rywal z komputera dalej kradnie
+    const W = nowy(3, { tryb: 'rywal' }), [a, b, d] = W.gracze, c = W.auto('sedan', X, Y, 0, {}); W.zostalo = 300; W.ludzie.length = 0; W.auta = [c]; obok(a, c, -24); W.akcja(a); G(W, 40); c.vx = 130; obok(b, c); W.akcja(b); spr(!b.auto && c.kto === a, 'rywalizacja: wskoczył do pędzącego'); c.vx = 0; W.akcja(b); spr(W.pasazer(b), 'rywalizacja: nie wsiadł do stojącego'); d.komp = {}; obok(d, c); a.nietyk = b.nietyk = 0; W.akcja(d); spr(c.kto === d && !a.auto && !b.auto && !c.pas.length && a.stan === 'lezy' && b.stan === 'lezy', 'rywal z komputera nie wyrzucił wszystkich'); G(W, 60); a.stan = 'ok'; obok(a, c); a.nietyk = d.nietyk = 0; W.akcja(a); spr(c.kto === a && !d.auto, 'człowiek nie zabrał auta rywalowi z komputera');
+  }
+  { // zapis i powrót: oboje pieszo, blisko siebie, ale nie w tym samym miejscu
+    const W = nowy(2), c = zaloga(W); c.a = 1; G(W, 2); const s = W.gracze.map(g => JSON.parse(JSON.stringify(W.slad(g)))), N = S.nowy({ tryb: 'fabula', gracze: s.map((q, i) => ({ pid: 'p' + i, nick: 'G' + i, postac: 'x', ...q })) }), [a, b] = N.gracze, d = Math.hypot(a.x - b.x, a.y - b.y); spr(!a.auto && !b.auto && d > 10 && d < 40 && Math.hypot(a.x - c.x, a.y - c.y) < 5, 'powrót po odświeżeniu: ' + [a.x, a.y, b.x, b.y, c.x, c.y].map(Math.round)); N.ile = {}; N.inf = []; G(N, 60);
+  }
+  { // chaos: czworo wsiada, wysiada, strzela i rozbija się przez dwie minuty
+    const W = nowy(4); let razem = 0, zmian = 0, kto = null; G(W, 60 * 120, i => {
+      if (i % 6 === 0) W.gracze.forEach((g, n) => { const wo = W.gracze.find(q => q !== g && q.auto && !W.pasazer(q) && Math.hypot(q.x - g.x, q.y - g.y) < 1500); if (!g.auto && g.stan === 'ok' && wo && n && Math.random() < 0.3) { obok(g, wo.auto, wo.auto.r + 14); W.akcja(g); } else if (!g.auto) { const c = W.auta.filter(q => !q.wrak && !q.kto && !q.T.lata).sort((p, q) => Math.hypot(p.x - g.x, p.y - g.y) - Math.hypot(q.x - g.x, q.y - g.y))[0]; mysl(W, g, c && { x: c.x, y: c.y, ruch: 1 }); if (c && Math.hypot(c.x - g.x, c.y - g.y) < 60) W.akcja(g); } else mysl(W, g, { x: 2600 + n * 900 * Math.sin(i / 2000), y: 1700 + n * 700, ruch: 1 }); g.patrzy = i / 40 + n; g.atak = Math.random() < 0.15 ? 1 : 0; if (Math.random() < 0.004) W.akcja(g); if (!g.arsenal.korek) W.dajBron(g, 'korek'); if (Math.random() < 0.002) W.dajBron(g, 'petarda'); });
+      W.gracze.forEach(g => { if (W.pasazer(g)) razem++; }); const c = W.gracze[1].auto; if (c && c.kto !== kto) { kto = c.kto; zmian++; }
+    }); spr(razem > 60 * 25 && zmian > 3, 'chaos: za mało jazdy razem ' + [razem, zmian]); console.log(`chaos: ${Math.round(razem / 60)} osobosekund jazdy w roli pasażera, szpital ${W.ile.nokaut || 0}, wybuchy ${W.ile.wrak || 0}`);
+  }
+  if (zle.length) throw Error(zle.join('; ')); console.log('jazda razem działa');
 } else if (co === 'rywal') {
   const N = +arg, SEK = 170, W = S.nowy({ gracze: Array.from({ length: N }, (_, i) => ({ pid: 'p' + i, nick: 'G' + i, postac: 'x', fory: i === 1 })) }), ile = {}; let bud = 0, mx = 0, t0 = performance.now(), im = new Set();
   for (let i = 0; i < SEK * 60; i++) {
@@ -62,11 +123,11 @@ if (co === 'bron') { // każda broń: trafia rywala, przechodnia i auto, zużywa
   if (aut.some(n => n < 1) || aut.reduce((a, b) => a + b, 0) < ILE * min * 0.3) zle.push('rywale prawie nie sprzedają aut'); if (L.some(s => s.razem > SEK * 0.1)) zle.push('rywal stoi zakleszczony'); if (bud > 10) zle.push('auta w budynkach');
   if (odSiebie > 3 + min * 1.5) zle.push('rywale nie dają człowiekowi spokoju'); if (naj > Math.max(ja.kasa, SEK * 2) * 2 + 1200) zle.push('rywale uciekli z kasą'); if (naj < Math.min(ja.kasa, 6000) * 0.2 || naj < SEK) zle.push('rywale zostali daleko w tyle'); if (min > 5 && !L.some(s => s.imp)) zle.push('rywale nie biorą udziału w wydarzeniach'); if (zle.length) throw Error(zle.join('; '));
 } else {
-  const L = M.lista(), nr = L.findIndex(m => m.id === arg), W = S.nowy({ tryb: 'fabula', gracze: [{ pid: 'p0', nick: 'Bot', postac: 'x', fory: true }] }), mi = M.start(W, L.filter((m, i) => i < nr || L[nr].po.includes(m.id)).map(m => m.id).filter(x => x !== arg)), g = W.gracze[0]; g.bot = true; let proby = 0, pow = [], kon = false, ost = '', kroki = [], padl = {}, wrocil = 0, etap = -1, etT = 0;
+  const L = M.lista(), nr = L.findIndex(m => m.id === arg), W = S.nowy({ tryb: 'fabula', gracze: [{ pid: 'p0', nick: 'Bot', postac: 'x', fory: true }].concat(razem ? [{ pid: 'p1', nick: 'Pasażer', postac: 'x' }] : []) }), mi = M.start(W, L.filter((m, i) => i < nr || L[nr].po.includes(m.id)).map(m => m.id).filter(x => x !== arg)), [g, tow] = W.gracze; let jazdy = 0; if (tow) W.gracze.reverse(); /* pasażer jest pierwszy na liście, tak trudniej */ g.bot = true; let proby = 0, pow = [], kon = false, ost = '', kroki = [], padl = {}, wrocil = 0, etap = -1, etT = 0;
   if (!mi.dostepne().some(m => m.id === arg)) throw Error('misja niedostępna: ' + arg);
   for (let i = 0; i < 60 * 60 * 14 && !kon; i++) {
     if (process.env.PONOW) { // celowa porażka na początku każdego etapu i powrót do punktu zapisu
-      const nr = mi.S.nr, p = mi.S.punkt; if (nr !== etap) { etap = nr; etT = W.t; } if (mi.wTrakcie() && !W.scenka && p && p.nr === nr && !padl[nr] && W.t - etT > 1.2) { padl[nr] = 1; g.nietyk = 0; g.pancerz = 0; W.rana(g, 1e4); }
+      const nr = mi.S.nr, p = mi.S.punkt; if (nr !== etap) { etap = nr; etT = W.t; } if (mi.wTrakcie() && !W.scenka && p && p.nr === nr && !padl[nr] && W.t - etT > 1.2) { padl[nr] = 1; g.nietyk = 0; g.pancerz = 0; W.rana(g, 1e4); if (tow) { tow.nietyk = tow.pancerz = 0; W.rana(tow, 1e4); } }
       if (!mi.wTrakcie() && W.ponow && wrocil < 40) { const q = W.ponow.punkt; mi.ponow(); W.krok(1 / 60); wrocil++; if (!mi.wTrakcie() || mi.S.nr !== q.nr && mi.S.nr !== q.nr + 1) throw Error(`„jeszcze raz” nie wraca do etapu ${q.nr}: ${mi.S.nr}`); if (g.stan !== 'ok' || g.gw > 4 || Math.hypot(g.x - q.gr[0].x, g.y - q.gr[0].y) > 160) throw Error('zły punkt powrotu: ' + [g.stan, g.gw, g.x | 0, g.y | 0, q.gr[0].x | 0, q.gr[0].y | 0]); if (q.auto && !(mi.S.auta.a && mi.S.auta.a.typ === q.auto.typ)) throw Error('po powrocie nie ma auta misji'); }
     }
     if (!mi.wTrakcie() && i % 60 === 0) { if (++proby > 14) break; g.stan = 'ok'; g.hp = 100; W.czysty(g); const p = M.miejsce(L[nr].kto); if (g.auto) W.wysadz(g); if (g.b) g.b.ok = 0; g.x = p.x; g.y = p.y; g.z = 0; mi.rusz(arg); }
@@ -87,7 +148,7 @@ if (co === 'bron') { // każda broń: trafia rywala, przechodnia i auto, zużywa
       if (/Opróżnij/.test(h.txt || '') && !g.auto) g.atak = 0;
     }
     if (process.env.SLAD && i % (process.env.CO || 300) === 0) { const c = mi.cel(g); if (i > 60 * +process.env.SLAD) process.exit(); console.log(W.t.toFixed(0), g.stan, g.auto ? g.auto.typ + ' ' + Math.round(W.jazda(g.auto)) + ' hp' + Math.round(g.auto.hp) : 'pieszo', Math.round(g.x), Math.round(g.y), 'k', g.k.map(v => v.toFixed(1)).join(), 'cel', c && [c.t, Math.round(c.x), Math.round(c.y)].join(' '), 'przy', g.przy && g.przy.typ, (mi.hud() || {}).txt, 'scena', !!W.scenka, 'zbiry', W.ludzie.filter(l => l.rola === 'zbir' && Math.hypot(l.x - g.x, l.y - g.y) < 330).map(l => l.stan + l.hp).join(), 'woz', mi.S.auta.a && [mi.S.auta.a.wrak, mi.S.auta.a.pali, Math.round(mi.S.auta.a.x), Math.round(mi.S.auta.a.y)].join('/'), 'ryw', (mi.S.ryw || []).map(c => [c.ai && c.ai.typ, c.ai && c.ai.k, Math.round(c.hp), Math.round(c.x), Math.round(c.y)].join('/')).join(' '), 'wn', JSON.stringify(mi.S.wn)); }
-    W.krok(1 / 60); for (const z of W.zd) if (z.co === 'misja') { if (z.stan === 'ok') kon = true; if (z.stan === 'zle') { if (process.env.SLAD) console.log('PORAŻKA', z.czemu); pow.push(z.czemu + ' @ ' + ost); } } W.zd.length = 0; if (!Number.isFinite(g.x + g.y + g.kasa)) throw Error('NaN');
+    if (tow) towarzysz(W, g, tow); W.krok(1 / 60); if (tow) { const b = calosc(W); if (b) throw Error(b + ' (' + ost + ')'); if (W.pasazer(tow)) jazdy++; } for (const z of W.zd) if (z.co === 'misja') { if (z.stan === 'ok') kon = true; if (z.stan === 'zle') { if (process.env.SLAD) console.log('PORAŻKA', z.czemu); pow.push(z.czemu + ' @ ' + ost); } } W.zd.length = 0; if (!Number.isFinite(g.x + g.y + g.kasa)) throw Error('NaN');
   }
-  console.log(`${kon ? 'zaliczona' : 'NIE PRZESZŁA'} po ${Math.round(W.t)} s, próby ${proby}, kroki: ${kroki.length}${process.env.PONOW ? ', powrotów do punktu zapisu: ' + wrocil : ''}` + (kon ? '' : '\n' + pow.slice(-6).join(' | ') + '\nostatni krok: ' + ost)); if (!kon) process.exit(1);
+  console.log(`${kon ? 'zaliczona' : 'NIE PRZESZŁA'} po ${Math.round(W.t)} s, próby ${proby}, kroki: ${kroki.length}${tow ? ', razem w aucie ' + Math.round(jazdy / 60) + ' s' : ''}${process.env.PONOW ? ', powrotów do punktu zapisu: ' + wrocil : ''}` + (kon ? '' : '\n' + pow.slice(-6).join(' | ') + '\nostatni krok: ' + ost)); if (!kon) process.exit(1);
 }

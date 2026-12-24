@@ -124,7 +124,7 @@ var Rozmowy = (function () {
     }
     function propozycja(g) {
       if (!ile) return T.byly['z:zupa'] ? '' : 'z:zupa'; // przed pierwszą misją babcia przypomina o sobie
-      var t = Object.keys(PROPO).filter(function (k) { var q = PROPO[k]; return ile >= (q.od || 1) && (!q.auto || (g.auto && !g.auto.T.woda && !g.auto.T.lata)) && !(q.sam && g.fory) && q.daj(W, g); }), n = t.filter(function (k) { return !T.byly['k:' + k]; });
+      var t = Object.keys(PROPO).filter(function (k) { var q = PROPO[k]; return ile >= (q.od || 1) && (!q.auto || (g.auto && g.auto.kto === g && !g.auto.T.woda && !g.auto.T.lata)) && !(q.sam && g.fory) && q.daj(W, g); }), n = t.filter(function (k) { return !T.byly['k:' + k]; });
       if (!n.length) { n = t.filter(function (k) { return !PROPO[k].raz; }); n.forEach(function (k) { delete T.byly['k:' + k]; }); } return n.length ? 'k:' + jeden(n) : '';
     }
     function wybierz() {

@@ -33,11 +33,14 @@ W obu: auta, motory, autobus, łódź i śmigłowiec, broń, sklepy, biznesy do 
 taksówką, dostawczakiem, karetką i skuterem, napady na sklepy, cztery stacje radiowe, dzień i noc,
 deszcz, 30 ukrytych krasnali. Policja ma pięć poziomów. Zgubisz ją, wyjeżdżając z okręgu
 poszukiwań na mapce, przemalowując auto w lakierni albo zmieniając ciuchy.
+Od 6 grudnia do 6 stycznia w mieście leży śnieg, a na Rynku Krzywym stoi choinka; gospodarz włącza
+i wyłącza zimę na telefonie w poczekalni, o każdej porze roku.
 
 ## Pad
 
 - Lewy kciuk: chodzenie i skręcanie. Prawy kciuk: kamera (przesuwanie po pustym polu).
 - Pieszo: atak, zmiana broni, skok, wsiadanie. W aucie: gaz, hamulec, ręczny, klakson, radio.
+- Pasażer: do auta, które prowadzi inny człowiek, wsiada się jako pasażer (auto do 3, autobus do 5, motor i traktor 1). Rozgląda się i strzela z okna, a gdy kierowca zniknie, przejmuje kierownicę. W świecie ma `g.auto` tak jak kierowca, tylko `g.auto.kto` to ktoś inny (`W.pasazer(g)`), a siedzi w `auto.pas`.
   Kciuk można przesuwać między gazem, hamulcem i ręcznym bez odrywania. Powyżej 60 km/h
   „Wysiądź" trzeba chwilę przytrzymać.
 - Mapa w rogu się powiększa. Dotknięcie stawia znacznik, telewizor prowadzi do niego trasą, także
@@ -83,7 +86,7 @@ poszukiwań na mapce, przemalowując auto w lakierni albo zmieniając ciuchy.
 
 ## Testy
 
-- `node narzedzia/test-swiat.mjs`: boty grają rywalizację i przechodzą wszystkie misje;
+- `node narzedzia/test-swiat.mjs`: boty grają rywalizację, jeżdżą razem (`pasazer`) i przechodzą wszystkie misje (`misja vany razem`: we dwoje w jednym aucie);
   z dopiskiem `rywale` człowiek-bot gra z rywalami z komputera. `PONOW=1` przed `misja <id>`: bot na
   każdym etapie raz przegrywa i wraca do ostatniego punktu.
 - `node narzedzia/test-dolina.mjs`: wjazd do doliny, przejezdność ulic, pielgrzymi w ruchu o każdej porze,

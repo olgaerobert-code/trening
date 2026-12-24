@@ -5,7 +5,7 @@ var TV = (function () {
   var MAX = 10, TEMPO = Math.max(1, parseFloat((/[?&]tempo=([\d.]+)/.exec(location.search) || [])[1]) || 1);
   var ZAPIS = 'kg.gra.v1', UST = 'kg.ust.v1';
   var kod, baza, siec, polaczony = false, adresGry, gracze = [], rywale = [], goscie = {}, trwa = false, seria = 0, pauza = 0, dalej = null, scena3 = false, blad3 = '', etap = 0, etapow = 1;
-  var ust = { tryb: 'fabula', dl: 'srednia', lektor: true, dzwiek: true, obraz: 100, boty: -1 }; // obraz: procent ekranu, dla telewizorów, które ucinają brzegi; boty: ilu rywali z komputera w Rywalizacji; -1: trzej dla samotnego gracza, inaczej nikt
+  var ust = { tryb: 'fabula', dl: 'srednia', lektor: true, dzwiek: true, obraz: 100, boty: -1, snieg: -1 }; // snieg: -1 sam pada od 6 grudnia do 6 stycznia; obraz: procent ekranu, dla telewizorów, które ucinają brzegi; boty: ilu rywali z komputera w Rywalizacji; -1: trzej dla samotnego gracza, inaczej nikt
 
   function czytaj(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
   function pisz(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -43,7 +43,7 @@ var TV = (function () {
       if (Object.keys(goscie).length > 30) { var st = Object.keys(goscie)[0]; siec.wyjdz(baza + '-' + st); delete goscie[st]; } goscie[m.pid] = 1; siec.wejdz(baza + '-' + m.pid, function (x) { naPrywatnym(m.pid, x); });
     } siec.nadaj(baza + '-' + m.pid, powitanie(null));
   }
-  function powitanie(g) { return { t: 'czesc', znam: !!g, zajete: wszyscy().map(function (x) { return x.postac; }), pelno: !g && gracze.length >= MAX, gra: trwa }; }
+  function powitanie(g) { return { t: 'czesc', znam: !!g, zajete: wszyscy().filter(function (x) { return x !== g; }).map(function (x) { return x.postac; }), pelno: !g && gracze.length >= MAX, gra: trwa }; }
   function naPrywatnym(pid, m) {
     if (!m || typeof m !== 'object') return; var g = daj1(pid); if (m.t === 'spi') { if (g) { g.ostatni = teraz() - 14000; czuwajNad(); } return; } if (g) { var wrocil = !jest(g); g.ostatni = teraz(); if (wrocil && !trwa) poczekalnia(); if (sama && trwa) { sama = 0; ustawPauze(false); } }
     if (m.t === 'ping') { siec.nadaj(baza + '-' + pid, { t: 'pong', c: m.c, s: teraz() }); if (g && g.n !== m.n) slij(g); if (!g) siec.nadaj(baza + '-' + pid, powitanie(null)); return; }
@@ -61,8 +61,8 @@ var TV = (function () {
   }
   function usun(g) { gracze = gracze.filter(function (x) { return x !== g; }); siec.wyjdz(kanal(g)); delete goscie[g.pid]; if (trwa) zapisz(); else poczekalnia(); if (trwa && !gracze.length) Gra.zakoncz('koniec'); g = trwa && szef(); if (g) slij(g); }
   function rozkaz(v) {
-    if (v.co === 'ust' && !trwa) { if (v.tryb === 'fabula' || v.tryb === 'rywal') ust.tryb = v.tryb; if (['krotka', 'srednia', 'dluga'].indexOf(v.dl) >= 0) ust.dl = v.dl; if (v.lektor !== undefined) ust.lektor = !!v.lektor; if (v.dzwiek !== undefined) ust.dzwiek = !!v.dzwiek; if ([0, 1, 2, 3].indexOf(v.boty) >= 0) ust.boty = v.boty; if ([100, 97, 95].indexOf(v.obraz) >= 0) { ust.obraz = v.obraz; skaluj(); ramka(); } Dzwiek.ustaw(ust); pisz(UST, ust); podpowiedz(); poczekalnia(); }
-    else if (v.co === 'start' && !trwa) start(!!v.nowa); else if (v.co === 'pauza' && trwa) ustawPauze(!pauza); else if (v.co === 'porzuc' && trwa) { if (pauza) ustawPauze(false); Gra.porzuc(); }
+    if (v.co === 'ust' && !trwa) { if (v.tryb === 'fabula' || v.tryb === 'rywal') ust.tryb = v.tryb; if (['krotka', 'srednia', 'dluga'].indexOf(v.dl) >= 0) ust.dl = v.dl; if (v.lektor !== undefined) ust.lektor = !!v.lektor; if (v.dzwiek !== undefined) ust.dzwiek = !!v.dzwiek; if (v.snieg !== undefined) { ust.snieg = v.snieg ? 1 : 0; Scena3D.zima(snieg()); } if ([0, 1, 2, 3].indexOf(v.boty) >= 0) ust.boty = v.boty; if ([100, 97, 95].indexOf(v.obraz) >= 0) { ust.obraz = v.obraz; skaluj(); ramka(); } Dzwiek.ustaw(ust); pisz(UST, ust); podpowiedz(); poczekalnia(); }
+    else if (v.co === 'start' && !trwa) start(!!v.nowa); else if (v.co === 'pauza' && trwa) ustawPauze(v.t === undefined ? !pauza : !!v.t); else if (v.co === 'porzuc' && trwa) { if (pauza) ustawPauze(false); Gra.porzuc(); }
     else if (v.co === 'koniec' && trwa) { if (pauza) ustawPauze(false); Gra.zakoncz('koniec'); } else if (v.co === 'dalej' && dalej) dalej();
     else if (v.co === 'wypros') { var g = gracze.filter(function (x) { return x.postac === v.p && x !== szef(); })[0]; if (g) { wyslij(g, { t: 'wypros' }); usun(g); } }
   }
@@ -76,7 +76,7 @@ var TV = (function () {
   function zapisz() { if (!oddana) pisz(ZAPIS, { kod: kod, ts: teraz(), trwa: trwa, zost: Gra.zostalo(), boty: ust.boty, rywale: rywale, gracze: gracze.map(function (g) { return { pid: g.pid, nick: g.nick, postac: g.postac, fory: g.fory, pkt: g.pkt, st: g.st }; }) }); }
   function start(nowa) { if (!obecni().length || !scena3) return; gracze.filter(function (g) { return !jest(g); }).forEach(usun); gracze.forEach(function (g) { g.pkt = 0; g.st = {}; }); dobierzRywali(); graj(0, nowa); }
   function czekaj(s, f) { return new Promise(function (ok) { var t = setTimeout(kon, s * 1000 / TEMPO); function kon() { clearTimeout(t); dalej = null; ok(); } dalej = f ? kon : null; }); }
-  var RADY = ['Trzymaj HAMULEC przy zakręcie, a RĘCZNY tylko w drifcie.', 'Gwiazdki migają, gdy policja cię nie widzi. Wtedy schowaj się w bocznej ulicy.', 'Lakiernia zmienia kolor auta i gubi pościg.', 'W mieście stoi trzydzieści krasnali ogrodowych. Każdy coś jest wart.', 'Taksówka, karetka i dostawczak mają własne zlecenia. Wystarczy wsiąść.', 'Kawa z termosu daje turbo na czterdzieści pięć sekund.', 'Dotknij mapy w telefonie, żeby ustawić znacznik.', 'Strzelać można też z auta.'];
+  var RADY = ['Trzymaj HAMULEC przy zakręcie, a RĘCZNY tylko w drifcie.', 'Gwiazdki migają, gdy policja cię nie widzi. Wtedy schowaj się w bocznej ulicy.', 'Lakiernia zmienia kolor auta i gubi pościg.', 'W mieście stoi trzydzieści krasnali ogrodowych. Każdy coś jest wart.', 'Taksówka, karetka i dostawczak mają własne zlecenia. Wystarczy wsiąść.', 'Kawa z termosu daje turbo na czterdzieści pięć sekund.', 'Dotknij mapy w telefonie, żeby ustawić znacznik.', 'Strzelać można też z auta.', 'Podejdź do auta, które prowadzi ktoś z was, i dosiądź się jako pasażer.'];
   async function graj(od, nowa) {
     trwa = true; document.body.classList.add('gra'); podpowiedz(); zapisz(); var jak = '';
     try {
@@ -116,7 +116,7 @@ var TV = (function () {
     $('#lista').innerHTML = gracze.map(function (g) { return '<div class="os' + (jest(g) ? '' : ' brak') + '">' + Postacie.rysuj(g.postac) + '<b>' + esc(g.nick) + '</b></div>'; }).join(''); $('#lista').className = gracze.length > 6 ? 'duzo' : '';
     $('#tryb').innerHTML = s ? '<b>' + (ust.tryb === 'fabula' ? 'Fabuła' : 'Rywalizacja') + '</b><span>' + (ust.tryb === 'fabula' ? (z ? 'Zapis: ' + z.mis + ' z ' + z.z + ' misji' : 'Piętnaście misji, można grać razem') : { krotka: '5 minut', srednia: '8 minut', dluga: '12 minut' }[ust.dl] + (ib ? ', ' + ib + R.odmiana(ib, ' rywal', ' rywale', ' rywali') + ' z komputera' : '') + ', wygrywa najwięcej kasy') + '</span>' : '';
     $('#coDalej').textContent = blad3 ? blad3 : !polaczony ? 'Łączę z siecią…' : !scena3 ? 'Buduję miasto: ' + Math.round(etap / etapow * 100) + '%' : !s ? 'Czekam na pierwszego gracza' : s.nick + ' wybiera tryb na telefonie i naciska „Zaczynamy”'; zapisz();
-    gracze.forEach(function (g) { ekran(g, 'lobby', { gracze: gracze.map(function (x) { return { nick: x.nick, postac: x.postac }; }), ust: g === s ? { tryb: ust.tryb, dl: ust.dl, boty: ib, botyMax: najwBotow(), obraz: ust.obraz, lektor: ust.lektor, dzwiek: ust.dzwiek, audio: Dzwiek.gra(), gotowe: scena3, zapis: z, blad: blad3 } : null, szef: s ? s.nick : '' }); });
+    gracze.forEach(function (g) { ekran(g, 'lobby', { gracze: gracze.map(function (x) { return { nick: x.nick, postac: x.postac }; }), ust: g === s ? { tryb: ust.tryb, dl: ust.dl, boty: ib, botyMax: najwBotow(), obraz: ust.obraz, lektor: ust.lektor, dzwiek: ust.dzwiek, snieg: snieg(), audio: Dzwiek.gra(), gotowe: scena3, zapis: z, blad: blad3 } : null, szef: s ? s.nick : '' }); });
   }
   function nowyKod() { var z = 'BCDFGHJKLMNPRSTWZ', k = ''; for (var i = 0; i < 4; i++) k += z[R.los(z.length)]; return k; }
 
@@ -145,6 +145,7 @@ var TV = (function () {
   function ekranOddanej() {
     scena('<div class="plakat"><h1 style="font-size:4rem">Gra działa w innej karcie</h1><p>Naciśnij OK, żeby wróciła tutaj.</p></div>'); function wroc(e) { if (e.type === 'click' || e.keyCode === 13) location.replace(location.href.replace(/oddana&?/, '')); } addEventListener('keydown', wroc); addEventListener('click', wroc);
   }
+  function snieg() { var d = new Date(), m = d.getMonth(), n = d.getDate(); return ust.snieg < 0 ? m === 11 && n > 5 || !m && n < 7 : !!ust.snieg; }
   function skaluj() { document.documentElement.style.fontSize = Math.min(innerWidth / 80, innerHeight / 45) * ust.obraz / 100 + 'px'; }
   var ramkaT; function ramka() { var e = $('#ramka'); e.className = 'on'; clearTimeout(ramkaT); ramkaT = setTimeout(function () { e.className = ''; }, 9000); } // po zmianie rozmiaru widać brzeg obrazu
   /* Pierwsze OK, Enter albo kliknięcie włącza dźwięk i pełny ekran. Napis mówi, czego jeszcze brakuje; w grze zostaje tylko mały, o dźwięku. */
@@ -159,7 +160,7 @@ var TV = (function () {
   function nieGasnij() { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(film); else film(); }
   async function uruchom() {
     document.body.className = 'tv'; document.body.innerHTML = '<div id="stol"><canvas id="obraz"></canvas><main id="scena"></main><div id="audio"></div><div id="zasieg">Zgubiłem sieć. Łączę ponownie…</div><div id="oPauza"></div><div id="ramka"><b>Widzisz całą ramkę? Jeśli nie, zmniejsz obraz.</b></div></div>'; skaluj(); addEventListener('resize', skaluj); if (/[?&]oddana\b/.test(location.search)) return ekranOddanej(); await przejmij();
-    var u = czytaj(UST, null); if (u) Object.keys(ust).forEach(function (k) { if (u[k] !== undefined && k !== 'boty') ust[k] = u[k]; }); Dzwiek.ustaw(ust); skaluj(); podpowiedz(); var z = czytaj(ZAPIS, null), swiezy = z && teraz() - z.ts < 3 * 3600e3; kod = swiezy ? z.kod : nowyKod(); baza = 'krzywo-' + kod; adresGry = location.origin + location.pathname.replace(/index\.html$/, '');
+    var u = czytaj(UST, null); if (u) Object.keys(ust).forEach(function (k) { if (u[k] !== undefined && k !== 'boty') ust[k] = u[k]; }); Dzwiek.ustaw(ust); Scena3D.zima(snieg()); skaluj(); podpowiedz(); var z = czytaj(ZAPIS, null), swiezy = z && teraz() - z.ts < 3 * 3600e3; kod = swiezy ? z.kod : nowyKod(); baza = 'krzywo-' + kod; adresGry = location.origin + location.pathname.replace(/index\.html$/, '');
     if (Siec.lokalnie() && /^(localhost|127\.)/.test(location.hostname)) { try { var a = await (await fetch('/adres')).json(); if (!/[?&]test/.test(location.search)) adresGry = a.adres; } catch (e) {} }
     if (swiezy) { gracze = z.gracze.map(function (g) { g.ostatni = teraz(); g.widziane = {}; return g; }); if (z.boty >= 0) ust.boty = z.boty; if (z.trwa) rywale = z.rywale || []; }
     siec = new Siec.Polaczenie(function (ok) { polaczony = ok; document.body.classList.toggle('bezsieci', !ok); if (ok) gracze.forEach(function (g) { g.ostatni = Math.max(g.ostatni, teraz() - 6000); }); if (!trwa) poczekalnia(); }); siec.wejdz(baza, naWspolnym); gracze.forEach(function (g) { siec.wejdz(kanal(g), function (m) { naPrywatnym(g.pid, m); }); });
