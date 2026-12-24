@@ -42,7 +42,7 @@ var Czestochowa = (function () {
     { id: 'zuzel', x: 9730, y: 4132, foto: [9665, 3735, 178, 9795, 4420, -45, 56], fakt: 'Wieczorem tor oświetla 26 masztów ustawionych dookoła stadionu.' },
     { id: 'katedra', x: 11080, y: 3985, foto: [10712, 3985, 44, 11300, 3985, 210, 62], fakt: 'Budowano ją do 1927 roku, a wieże i tak jeszcze długo czekały na ukończenie.' },
     { id: 'zapalki', x: 10550, y: 2240, foto: [10460, 2300, 50, 10560, 2000, 80, 60], fakt: 'Pożar fabryki sfilmowano w 1913 roku. To jeden z najstarszych zachowanych polskich filmów.' },
-    { id: 'huta', x: 10556, y: 3930, foto: [10440, 4150, 150, 10560, 3930, 90, 60], fakt: 'Budowano ją w latach 1896–1902. Słynie z grubych blach, także okrętowych.' }
+    { id: 'huta', x: 10556, y: 3930, foto: [10330, 3585, 48, 10575, 3850, 122, 68], fakt: 'Budowano ją w latach 1896–1902. Słynie z grubych blach, także okrętowych.' }
   ];
   function kartka(id) { for (var i = 0; i < KARTKI.length; i++) if (KARTKI[i].id === id) return KARTKI[i]; return null; }
   /* pierwszy wjazd: kamera płynie nad deptakiem Alej pod wieżę; u: 0…1, wynik jak pole foto */

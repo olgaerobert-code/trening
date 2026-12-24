@@ -38,13 +38,15 @@ var Miasto3D = (function () {
     return [tek(a), tek(e)];
   }
   function tek(c, bezPow) { var t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.wrapT = bezPow ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.anisotropy = 4; return t; }
-  /* R: drobny szum, G: płyty chodnikowe, B: kostka i deski */
+  /* R: drobny szum, G: płyty chodnikowe, B: kostka i deski, A: liście */
   function szum() {
     var n = 256, c = plotno(n, n), x = c.getContext('2d'), d = x.createImageData(n, n), siat = [], i, j, k; [8, 16, 32, 64, 128].forEach(function (g, q) { siat[q] = []; for (i = 0; i < g * g; i++) siat[q].push(l()); });
     function w(q, g, u, v) { u *= g; v *= g; var a = Math.floor(u), b = Math.floor(v), f = u - a, h = v - b; f = f * f * (3 - 2 * f); h = h * h * (3 - 2 * h); var t = siat[q], A = t[(b % g) * g + a % g], B = t[(b % g) * g + (a + 1) % g], C = t[((b + 1) % g) * g + a % g], D = t[((b + 1) % g) * g + (a + 1) % g]; return (A + (B - A) * f) * (1 - h) + (C + (D - C) * f) * h; }
     var pl = [], ko = []; for (i = 0; i < 64; i++) pl.push(z(-0.09, 0.09)); for (i = 0; i < 512; i++) ko.push(z(-0.16, 0.16));
-    for (j = 0; j < n; j++) for (i = 0; i < n; i++) { var u = i / n, v = j / n, r = w(0, 8, u, v) * 0.32 + w(1, 16, u, v) * 0.26 + w(2, 32, u, v) * 0.2 + w(3, 64, u, v) * 0.13 + w(4, 128, u, v) * 0.09, s = l() * 0.06, g = 0.5 + pl[(j >> 5) * 8 + (i >> 5)] - ((i & 31) < 1 || (j & 31) < 1 ? 0.22 : 0) + s, o = ((j >> 3) & 1) * 8, b = 0.5 + ko[((j >> 3) * 16 + ((i + o) % n >> 4)) % 512] - (((i + o) & 15) < 1 || (j & 7) < 1 ? 0.24 : 0) + s; k = (j * n + i) * 4; d.data[k] = (r + s - 0.03) * 255; d.data[k + 1] = g * 255; d.data[k + 2] = b * 255; d.data[k + 3] = 255; }
-    x.putImageData(d, 0, 0); return tek(c);
+    /* A: liście, owal przy owalu, późniejsze jaśniejsze; między nimi ciemne prześwity */
+    var li = new Uint8Array(n * n); for (k = 0; k < 2100; k++) { var X = l() * n, Y = l() * n, f = l() * 6.28, C = Math.cos(f), S0 = Math.sin(f), dl = z(5.5, 8.5), sz = dl * z(0.4, 0.55), J = 70 + 150 * k / 2100 + l() * 35; for (j = -9; j < 10; j++) for (i = -9; i < 10; i++) { var a = (i * C + j * S0) / dl, b = (j * C - i * S0) / sz; if (a * a + b * b < 1 - 0.3 * a) li[((Math.floor(Y) + j + n) % n) * n + (Math.floor(X) + i + n) % n] = J * (b > 0 ? 1 : 0.84) * (1 - 0.12 * a * a); } }
+    for (j = 0; j < n; j++) for (i = 0; i < n; i++) { var u = i / n, v = j / n, r = w(0, 8, u, v) * 0.32 + w(1, 16, u, v) * 0.26 + w(2, 32, u, v) * 0.2 + w(3, 64, u, v) * 0.13 + w(4, 128, u, v) * 0.09, s = l() * 0.06, g = 0.5 + pl[(j >> 5) * 8 + (i >> 5)] - ((i & 31) < 1 || (j & 31) < 1 ? 0.22 : 0) + s, o = ((j >> 3) & 1) * 8, b = 0.5 + ko[((j >> 3) * 16 + ((i + o) % n >> 4)) % 512] - (((i + o) & 15) < 1 || (j & 7) < 1 ? 0.24 : 0) + s; k = (j * n + i) * 4; d.data[k] = (r + s - 0.03) * 255; d.data[k + 1] = g * 255; d.data[k + 2] = b * 255; d.data[k + 3] = li[j * n + i]; }
+    var t = new THREE.DataTexture(new Uint8Array(d.data.buffer), n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; // nie przez płótno, bo A zepsułoby na nim kolory
   }
   /* Mapa światła: R = cień w dzień, G = plama latarni w nocy. */
   function cienie(x0, y0, sz, wy, px) {
@@ -189,13 +191,13 @@ var Miasto3D = (function () {
     var los = Czestochowa.zrodlo(Czestochowa.ziarno(m) + 1), T = m.T = { p: [], n: [], c: [], u: [], gp: [], gc: [], gw: [] }, OY = m.lustro ? 2 * P.DOL.T : 0; teraz = T; function K(k) { return typeof k === 'string' ? rgb(k) : k; } function my(y) { return OY ? OY - y : y; }
     var R = {
       l: los, z: function (a, b) { return a + los() * (b - a); }, jeden: function (t) { return t[Math.floor(los() * t.length)]; }, rgb: rgb, mn: mn, swiec: swiec, S: S, PAS: PAS, KRAW: KRAW, SZUM: SZUM, ASF: ASF, PIA: PIA, PLYTY: PLYTY, KOSTKA: KOSTKA,
-      wlasne: function () { teraz = T; }, miasto: function (x, y) { teraz = kaw(x, my(y)); }, cienkie: function (x, y) { teraz = cienkie(x, my(y)); },
+      wlasne: function () { koniecLisci(); teraz = T; }, miasto: function (x, y) { koniecLisci(); teraz = kaw(x, my(y)); }, cienkie: function (x, y) { koniecLisci(); teraz = cienkie(x, my(y)); },
       /* wycinek własnego pola tekstury (piksele od lewego górnego rogu) → uv dla quad() */
       tx: function (px, py, w, h) { return [(m.px + px + 0.6) / CZA, 1 - (m.py + py + h - 0.6) / m.wys, (m.px + px + w - 0.6) / CZA, 1 - (m.py + py + 0.6) / m.wys]; },
       /* wspólny pas materiału o długości dl jednostek */
       pas: function (p, dl, od) { od = od || 0; return [od, 1 - (p + 63) / m.wys, od + dl * 2 / CZA, 1 - (p + 1) / m.wys]; },
-      quad: function (a, b, c, d, n, k, uv, k2) { cz(a, b, c, d, n, K(k), uv, k2 ? K(k2) : null); },
-      pud: pud, walec: walec, belka: belka, plat: function (x, y, w, h, z0, k, uv) { plat(x, y, w, h, z0, K(k), uv); }, dwuspadMiasto: dwuspad, scianyMiasto: function (x, y, w, h, h0, h1, k, pas, pie) { sciany(x, y, w, h, h0, h1, K(k), pas, pie); },
+      quad: function (a, b, c, d, n, k, uv, k2) { k = K(k); k2 = k2 ? K(k2) : null; if (!uv && !teraz.gp && zielony(k)) doLisci([a, b, c, d], [k, k2], n); else cz(a, b, c, d, n, k, uv, k2); },
+      pud: pud, walec: walec, belka: belka, rurka: rurka, plat: function (x, y, w, h, z0, k, uv) { plat(x, y, w, h, z0, K(k), uv); }, dwuspadMiasto: dwuspad, scianyMiasto: function (x, y, w, h, h0, h1, k, pas, pie) { sciany(x, y, w, h, h0, h1, K(k), pas, pie); },
       /* ściana od (x1,y1) do (x2,y2) wyłożona pasem materiału; [nx, ny] = strona zewnętrzna */
       sciana: function (x1, y1, x2, y2, h0, h1, k, pas, nx, ny, k2) { var dl = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.round((h1 - h0) / 32)), i, o = los(); k = K(k); k2 = K(k2 || k); for (i = 0; i < n; i++) { var a = h0 + (h1 - h0) * i / n, b = h0 + (h1 - h0) * (i + 1) / n, t = i / n, q = [k[0] + (k2[0] - k[0]) * t, k[1] + (k2[1] - k[1]) * t, k[2] + (k2[2] - k[2]) * t]; cz([x1, a, y1], [x2, a, y2], [x2, b, y2], [x1, b, y1], [nx, 0, ny], q, pas ? R.pas(pas, dl, o) : null); } },
       sciany: function (x, y, w, h, h0, h1, k, pas, k2) { R.sciana(x, y + h, x + w, y + h, h0, h1, k, pas, 0, 1, k2); R.sciana(x + w, y, x, y, h0, h1, k, pas, 0, -1, k2); R.sciana(x, y, x, y + h, h0, h1, k, pas, -1, 0, k2); R.sciana(x + w, y + h, x + w, y, h0, h1, k, pas, 1, 0, k2); },
@@ -242,10 +244,13 @@ var Miasto3D = (function () {
     var KW = ['#efece2', '#e4dfd2', '#d8d3c4', '#e9e4d7'].map(rgb), LI = [['#3a6a2c', '#86b250'], ['#33602c', '#77a848'], ['#44702e', '#9cba55'], ['#2f5a30', '#6b9c4a']].map(function (k) { return k.map(rgb); });
     function ostaniec(x, y, h0, r, h) { var n = 7, P0 = [0, 1, 2, 3].map(function (e) { var t = []; for (var q = 0; q < n; q++) { var a = q / n * 6.2832 + e * 0.12, s = r * [1.18, 1.02, 0.84, 0.46][e] * (0.8 + los() * 0.38); t.push([x + Math.cos(a) * s, h0 + [-14, 0.42, 0.8, 1][e] * (e ? h * (0.9 + los() * 0.16) : 1), y + Math.sin(a) * s]); } return t; }); teraz = kaw(x, y);
       for (var e = 0; e < 3; e++) for (var q = 0; q < n; q++) { var c = (q + 0.5) / n * 6.2832, o = KW[Math.floor(los() * 4)]; cz(P0[e][q], P0[e][(q + 1) % n], P0[e + 1][(q + 1) % n], P0[e + 1][q], [Math.cos(c), 0.3, Math.sin(c)], mn(o, e ? 0.92 : 0.74), null, o); } for (q = 1; q < n - 1; q++) cz(P0[3][0], P0[3][q], P0[3][q + 1], P0[3][0], [0, 1, 0], KW[0]); }
-    function lisciaste(p, r) { var k0 = LI[Math.floor(los() * 4)]; teraz = kaw(p[0], p[2]); walec(p[0], p[2], p[1] - 8, 2.8, 2, r * 1.1 + 8, 4, '#64482f'); kula(p[0], p[2], p[1] + r * 1.5, r, r * 0.92, k0[0], k0[1], 1); if (los() < 0.5) kula(p[0] + r * 0.7, p[2] + r * 0.35, p[1] + r * 1.15, r * 0.68, r * 0.6, k0[0], k0[1], 1); }
-    function sosna(p, r) { teraz = kaw(p[0], p[2]); walec(p[0], p[2], p[1] - 8, 2.4, 1.6, r * 2.1 + 8, 4, '#9a6440'); kula(p[0], p[2], p[1] + r * 2.4, r * 0.92, r * 0.5, rgb('#25503a'), rgb('#4f8458'), 1); }
-    function jalowiec(p, h) { teraz = kaw(p[0], p[2]); walec(p[0], p[2], p[1] - 4, h * 0.2, h * 0.17, h * 0.55, 5, '#2f5a3c'); walec(p[0], p[2], p[1] + h * 0.45, h * 0.18, 0.4, h * 0.6, 5, '#3d6d48'); }
-    function krzak(p) { var k0 = LI[Math.floor(los() * 4)], r = 11 + los() * 9, e; teraz = kaw(p[0], p[2]); for (e = 0; e < 2; e++) { kula(p[0], p[2], p[1] + r * 0.22, r, r * 0.72, k0[0], k0[1], 1); p = [p[0] + (los() - 0.5) * r * 2, p[1], p[2] + (los() - 0.5) * r * 2]; r *= 0.72; if (los() < 0.4) break; } }
+    function naWzgorzu(x, y) { // drzewa zboczy do siatek, które już coś mają: pusta oznaczałaby dodatkowe rysowanie
+      var T = cienkie(x, y), KX = P.SZER / CHX, KY = P.WYS / CHY, naj = 1e9; if (T.p.length) return T; K.forEach(function (o, n) { var d = Math.hypot((n % CHX + 0.5) * KX - x, (Math.floor(n / CHX) + 0.5) * KY - y); if (o.d.p.length && d < naj) { naj = d; T = o.d; } }); return T;
+    }
+    function lisciaste(p, r) { var k0 = LI[Math.floor(los() * 4)]; teraz = naWzgorzu(p[0], p[2]); walec(p[0], p[2], p[1] - 8, 2.8, 2, r * 1.1 + 8, 4, '#64482f'); korona(p[0], p[2], p[1] + r * 0.55, p[1] + r * 2.4, r, k0[0], k0[1], los() < 0.5 ? 5 : 4); }
+    function sosna(p, r) { teraz = naWzgorzu(p[0], p[2]); walec(p[0], p[2], p[1] - 8, 2.4, 1.6, r * 2.1 + 8, 4, '#9a6440'); korona(p[0], p[2], p[1] + r * 1.75, p[1] + r * 2.85, r * 0.95, rgb('#25503a'), rgb('#5b9060'), 3); }
+    function jalowiec(p, h) { teraz = naWzgorzu(p[0], p[2]); galezie(p[0], p[2], p[1] - 3, h * 0.24, h * 0.8, 6, rgb('#264d35'), rgb('#4d8056'), 0); galezie(p[0], p[2], p[1] + h * 0.3, h * 0.2, h * 0.85, 6, rgb('#264d35'), rgb('#568a5e'), 0); }
+    function krzak(p) { var k0 = LI[Math.floor(los() * 4)], r = 13 + los() * 9; teraz = naWzgorzu(p[0], p[2]); korona(p[0], p[2], p[1] - r * 0.7, p[1] + r * 0.95, r, k0[0], k0[1], los() < 0.6 ? 3 : 2); }
     for (i = 1; i < W.length - 1; i++) { q = Q[i]; if (q.bl < 0.4 || (q.nx && q.ny)) continue; var p;
       if (los() < 0.86) { p = naZboczu(i, 118 + los() * 40); if (los() < 0.62) lisciaste(p, 22 + los() * 13); else sosna(p, 22 + los() * 10); }
       if (los() < 0.55) { p = naZboczu(i, 84 + los() * 40); if (los() < 0.7) lisciaste(p, 16 + los() * 10); else jalowiec(p, 24 + los() * 18); }
@@ -256,16 +261,66 @@ var Miasto3D = (function () {
   }
 
   /* ---------- drzewa i latarnie ---------- */
-  var IKO = null, IKO0 = null; function kula(x, y, h, r, rh, k0, k1, daleko) { // nieregularna kula liści: ciemna od dołu, jasna od słońca; daleko = 20 trójkątów zamiast 80
-    function wezIko(s) { var g = new THREE.IcosahedronGeometry(1, s).getAttribute('position'), i, t = []; for (i = 0; i < g.count; i++) t.push([g.getX(i), g.getY(i), g.getZ(i)]); return t; } if (!IKO) { IKO = wezIko(1); IKO0 = wezIko(0); }
-    var I = daleko ? IKO0 : IKO, i, T = teraz, f = l() * 6.28, c = Math.cos(f), s = Math.sin(f); for (i = 0; i < I.length; i++) { var p = I[i], u = p[0] * c - p[2] * s, v = p[0] * s + p[2] * c, w = p[1], m = 1 + 0.13 * Math.sin(p[0] * 9 + p[1] * 7 + p[2] * 11 + f), t = Math.max(0, Math.min(1, (w + 0.9) / 1.8)); T.p.push(x + u * r * m, h + w * rh * m, y + v * r * m); var d = Math.hypot(u, w + 0.25, v); T.n.push(u / d, (w + 0.25) / d, v / d); T.c.push(k0[0] + (k1[0] - k0[0]) * t, k0[1] + (k1[1] - k0[1]) * t, k0[2] + (k1[2] - k0[2]) * t); T.u.push(0.25, 1 - 0.5 / PASY); }
+  /* Listowie. Kępa to dwudziestościan opisany na kuli o promieniu r: atrybut normal niesie położenie względem jej środka (w promieniach, przez dwa),
+     a shader (listowie) liczy z niego dokładną kulę, strzępi jej brzeg liśćmi i sam ją oświetla, więc ścianek nie widać. Płat (iglak, palma) ma zwykłą
+     normalną, a jej długość mówi, jak blisko postrzępionego brzegu jesteśmy. uv kępy: 100 + los, promień; uv płatu: 200 + u, v w fakturze liści;
+     do v dodane setki światła od pobliskiej latarni (0–9). */
+  var KEPA = null, LIS = 40;
+  function dwudziesto() { // trójkąty przodem na zewnątrz
+    var t = [], i, G = [0, 1, 0], D = [0, -1, 0]; function w(n, dol) { var a = n * 1.25664 + (dol ? 0.62832 : 0); return [Math.cos(a) * 0.8944, dol ? -0.4472 : 0.4472, Math.sin(a) * 0.8944]; }
+    for (i = 0; i < 5; i++) t.push(G, w(i + 1), w(i), w(i), w(i + 1), w(i, 1), w(i, 1), w(i + 1), w(i + 1, 1), D, w(i, 1), w(i + 1, 1)); return t;
+  }
+  function mie(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function lisc(T, x, h, y, nx, nh, ny, k, u, v) { T.p.push(x, h, y); T.n.push(nx, nh, ny); T.c.push(k[0], k[1], k[2]); T.u.push(u, v); }
+  function kepa(x, y, h, r, kol, la) { // kol(x, h, y): kolor listowia w tym miejscu korony
+    if (!KEPA) KEPA = dwudziesto(); var T = teraz, f = l() * 6.28, c = Math.cos(f), s = Math.sin(f), R = r * 1.2, u = 100 + l() * 60, v = r + 100 * (la || 0);
+    KEPA.forEach(function (q) { var X = (q[0] * c - q[2] * s) * R, H = q[1] * R, Y = (q[0] * s + q[2] * c) * R; lisc(T, x + X, h + H, y + Y, X / r / 2, H / r / 2, Y / r / 2, kol(x + X, h + H, y + Y), u, v); });
+  }
+  function lampyKolo(x, y) { return P.lampy.filter(function (m) { return Math.abs(m.x - x) < 150 && Math.abs(m.y - y) < 150; }); }
+  function odLatarni(L, x, y, h) { var n = 0; L.forEach(function (m) { var g = m.wl || 26; n = Math.max(n, 1 - Math.hypot(m.x + Math.cos(m.a) * g - x, m.y + Math.sin(m.a) * g - y, 60 - h) / 130); }); return Math.round(Math.min(1, n * 1.3) * 9); } // 0–9
+  /* korona od h0 do h1: kępa w środku i n dookoła na zmianę niżej i wyżej; u góry i z wierzchu jaśniejsza, w środku i od spodu ciemna.
+     galaz: kolor konarów, które wychodzą z pnia na wysokości h0 */
+  function korona(x, y, h0, h1, r, k0, k1, n, galaz) {
+    var H = h1 - h0, m = h0 + H / 2, R = Math.min(r * 0.66, H * 0.47), f = l() * 6.28, L = lampyKolo(x, y), i;
+    function kol(X, h, Y) { var t = (h - h0) / H, d = Math.min(1, Math.hypot((X - x) / r, (h - m) / H * 2, (Y - y) / r)); t = Math.max(0, Math.min(1, t * 0.76 + d * d * 0.34 - 0.06)); return mn(mie(k0, k1, t), 0.6 + 0.4 * d * d); }
+    kepa(x, y, m + H * 0.06, R, kol, odLatarni(L, x, y, m));
+    for (i = 0; i < n; i++) { var a = f + i * 2.4 + z(-0.3, 0.3), g = (i + 0.5) / n, b = R * z(0.62, 0.98) * (1 - g * 0.1), q = (r - b * 0.84) * Math.sqrt(1 - g * g * 0.86) * z(0.9, 1.08), X = x + Math.cos(a) * q, Y = y + Math.sin(a) * q, h = h0 + b * 0.84 + (H - b * 1.7) * Math.min(1, g * 1.04); kepa(X, Y, h, b, kol, odLatarni(L, X, Y, h)); if (galaz && i < 2) belka(x, y, h0 - H * 0.12, (x + X * 2) / 3, (y + Y * 2) / 3, h - b * 0.2, 1, galaz); }
+  }
+  /* stożek z gałęzi: gęsty u góry, u dołu postrzępiony */
+  function galezie(x, y, h, R, g, n, k0, k1, la) {
+    var T = teraz, f = l() * 6.28, dl = Math.hypot(R, g), nr = g / dl, nh = R / dl, o = l() * 5, i; for (i = 0; i < n; i++) { var a = f + i / n * 6.2832, b = a + 6.2832 / n, c = (a + b) / 2, u = 202 + o, v = 2 + o + 100 * la, w = 6.2832 / n * R / LIS * 1.3;
+      lisc(T, x, h + g, y, Math.cos(c) * nr / 2, nh / 2, Math.sin(c) * nr / 2, k1, u + (i + 0.5) * w, v + dl / LIS * 1.3); lisc(T, x + Math.cos(b) * R, h, y + Math.sin(b) * R, Math.cos(b) * nr * 0.2, nh * 0.2, Math.sin(b) * nr * 0.2, k0, u + (i + 1) * w, v); lisc(T, x + Math.cos(a) * R, h, y + Math.sin(a) * R, Math.cos(a) * nr * 0.2, nh * 0.2, Math.sin(a) * nr * 0.2, k0, u + i * w, v); }
+  }
+  /* liść palmy: dwa człony po obu stronach nerwu, z wierzchu i od spodu; listki to ta sama faktura rozciągnięta w poprzek */
+  function pioropusz(x, y, h, a, L, g, la) {
+    var T = teraz, c = Math.cos(a), s = Math.sin(a), o = l() * 5, P = [[0, 0, 2.5], [0.5, 8 + g, 9.5], [1, g - 12, 3]], K = ['#4f8838', '#83b056', '#5f9845'].map(rgb), i;
+    function w(n, b, d) { var q = P[n], u = q[0] * L, t = b * q[2]; lisc(T, x + c * u - s * t, h + q[1] - Math.abs(t) * 0.45, y + s * u + c * t, -s * b * d * 0.08, d * (b ? 0.2 : 0.5), c * b * d * 0.08, d > 0 ? K[n] : mn(K[n], 0.7), 202 + o + u / 17, 2 + o + t / 90 + 100 * la); }
+    for (i = 0; i < 2; i++) [-1, 1].forEach(function (b) { [1, -1].forEach(function (d) { (b * d > 0 ? [[i, 0], [i, b], [i + 1, b], [i, 0], [i + 1, b], [i + 1, 0]] : [[i, 0], [i + 1, b], [i, b], [i, 0], [i + 1, 0], [i + 1, b]]).forEach(function (q) { w(q[0], q[1], d); }); }); });
+  }
+  /* Jednolite zielone czworokąty, które budowla rysuje wśród rzeczy cienkich, to korony jej drzew (lipy w Alejach, sosny pod zamkiem). Zbieramy je
+     w spójne bryły i w tym samym miejscu, w tych samych kolorach, stawiamy kępy liści. Bryła węższa niż korona (słupek, wstążka) zostaje, jaka była. */
+  var LISC = [];
+  function zielony(k) { return k[1] > k[0] * 1.12 && k[1] > k[2] * 1.2; }
+  function doLisci(q, k, n) {
+    var b = LISC[LISC.length - 1], w; if (!b || !q.some(function (p) { return b.w[p.join()]; })) LISC.push(b = { w: {}, q: [], a: [1e9, 1e9, 1e9], b: [-1e9, -1e9, -1e9], k0: k[0], k1: k[0] });
+    b.q.push([q[0], q[1], q[2], q[3], n, k[0], null, k[1]]); q.forEach(function (p) { b.w[p.join()] = 1; for (w = 0; w < 3; w++) { b.a[w] = Math.min(b.a[w], p[w]); b.b[w] = Math.max(b.b[w], p[w]); } }); k.forEach(function (c) { if (c && c[1] < b.k0[1]) b.k0 = c; if (c && c[1] > b.k1[1]) b.k1 = c; });
+  }
+  function koniecLisci() { // drobne bryły przyklejone do większej (pojedyncze liście, druga kępa nad pierwszą) należą do jej korony
+    var L = LISC, t = []; LISC = []; function wym(b) { b.x = (b.a[0] + b.b[0]) / 2; b.y = (b.a[2] + b.b[2]) / 2; b.r = (b.b[0] - b.a[0] + b.b[2] - b.a[2]) / 4; }
+    L.forEach(function (b) { wym(b); var o = t.filter(function (c) { var d = Math.hypot(b.x - c.x, b.y - c.y); return b.a[1] < c.b[1] && b.b[1] > c.a[1] && (d < c.r * 0.5 || d < c.r * 1.4 && b.r < c.r * 0.6); })[0], w; if (!o) { t.push(b); return; } for (w = 0; w < 3; w++) { o.a[w] = Math.min(o.a[w], b.a[w]); o.b[w] = Math.max(o.b[w], b.b[w]); } wym(o); if (b.k0[1] < o.k0[1]) o.k0 = b.k0; if (b.k1[1] > o.k1[1]) o.k1 = b.k1; });
+    t.forEach(function (b) { if (b.r < 5) b.q.forEach(function (q) { cz.apply(null, q); }); else korona(b.x, b.y, b.a[1], b.b[1], b.r, b.k0, b.k1, b.b[1] - b.a[1] > b.r ? 7 : 4); });
   }
   function drzewo(d) {
-    teraz = cienkie(d.x, d.y); var h = d.z, r = d.r, i, a; if (d.typ === 'palma') { var w = z(-10, 10), v = z(-10, 10); walec(d.x, d.y, 0, 3.4, 2.6, h * 0.5, 6, '#8a6a48'); belka(d.x, d.y, h * 0.46, d.x + w, d.y + v, h, 2.2, '#94744e'); for (i = 0; i < 8; i++) { a = i * 0.785 + d.k; var X = d.x + w, Y = d.y + v, c = Math.cos(a), s = Math.sin(a), L = r * 1.25, kk = rgb(i % 2 ? '#4f8f3a' : '#3f7a34'), kj = rgb('#8fbf5a'), M = [X + c * L * 0.55, h + 7, Y + s * L * 0.55], E = [X + c * L, h - 12, Y + s * L], q = 5.5; cz([X, h, Y], [M[0] - s * q, M[1], M[2] + c * q], M, [X, h, Y], [0, 1, 0], kk, null, kj); cz([X, h, Y], [M[0] + s * q, M[1], M[2] - c * q], M, [X, h, Y], [0, 1, 0], kk, null, kj); cz([M[0] - s * q, M[1], M[2] + c * q], [M[0] + s * q, M[1], M[2] - c * q], E, E, [c, 1, s], kj, null, kk); cz([X, h - 0.4, Y], [M[0] - s * q, M[1] - 0.4, M[2] + c * q], [M[0] + s * q, M[1] - 0.4, M[2] - c * q], [X, h - 0.4, Y], [0, -1, 0], kk); cz([M[0] - s * q, M[1] - 0.4, M[2] + c * q], [M[0] + s * q, M[1] - 0.4, M[2] - c * q], E, E, [-c, -1, -s], kk); } return; }
-    if (d.typ === 'iglak') { walec(d.x, d.y, 0, 3, 2.4, h * 0.25, 5, '#5a4030'); var k = [rgb('#1f4a30'), rgb('#2f6a3e'), rgb('#3f7f4a')]; h *= 1.25; for (i = 0; i < 3; i++) { var z0 = h * (0.16 + i * 0.25), R = r * (0.86 - i * 0.22), g = h * 0.42; for (a = 0; a < 7; a++) { var p = a / 7 * 6.2832 + i, o = (a + 1) / 7 * 6.2832 + i; cz([d.x + Math.cos(p) * R, z0, d.y + Math.sin(p) * R], [d.x + Math.cos(o) * R, z0, d.y + Math.sin(o) * R], [d.x, z0 + g, d.y], [d.x, z0 + g, d.y], [Math.cos((p + o) / 2), 0.5, Math.sin((p + o) / 2)], k[0], null, k[2]); } } return; }
-    var ton = Math.floor(d.k * 5), K0 = rgb(['#2f5a2a', '#35602c', '#2c5a34', '#4a5f22', '#36591f'][ton]), K1 = rgb(['#7fb04a', '#8fbb52', '#6aa84f', '#b4a83a', '#94c04c'][ton]); walec(d.x, d.y, 0, 3.6, 2.4, h * 0.5, 6, '#6a4c36'); kula(d.x, d.y, h * 0.8, r * 0.84, r * 0.72, K0, K1); kula(d.x + r * 0.42, d.y + r * 0.2, h * 0.66, r * 0.55, r * 0.48, K0, K1); if (d.k > 0.35) kula(d.x - r * 0.4, d.y - r * 0.3, h * 0.7, r * 0.55, r * 0.5, K0, K1);
+    teraz = cienkie(d.x, d.y); var h = d.z, r = d.r, i, a; if (d.typ === 'palma') { var w = z(-10, 10), v = z(-10, 10); walec(d.x, d.y, 0, 3.4, 2.6, h * 0.5, 6, '#8a6a48'); belka(d.x, d.y, h * 0.46, d.x + w, d.y + v, h, 2.2, '#94744e'); a = odLatarni(lampyKolo(d.x, d.y), d.x + w, d.y + v, h); for (i = 0; i < 9; i++) pioropusz(d.x + w, d.y + v, h, i * 0.698 + d.k + z(-0.14, 0.14), r * z(1.12, 1.34), i % 2 ? -3 : 3, a); return; }
+    if (d.typ === 'iglak') { walec(d.x, d.y, 0, 3, 2.4, h * 0.25, 5, '#5a4030'); h *= 1.25; a = odLatarni(lampyKolo(d.x, d.y), d.x, d.y, h * 0.4); for (i = 0; i < 5; i++) galezie(d.x, d.y, h * (0.13 + i * 0.15), r * (0.98 - i * 0.16), h * (0.34 - i * 0.02), 7, rgb('#1d3f28'), rgb('#4d7f49'), a); return; }
+    var ton = Math.floor(d.k * 5), K0 = rgb(['#2f5a2a', '#35602c', '#2c5a34', '#4a5f22', '#36591f'][ton]), K1 = rgb(['#7fb04a', '#8fbb52', '#6aa84f', '#b4a83a', '#94c04c'][ton]), h0 = h * 0.66 - r * 0.48, h1 = h * 0.8 + r * 0.72; walec(d.x, d.y, 0, 3.4, 2, h0 + (h1 - h0) * 0.35, 6, '#6a4c36'); korona(d.x, d.y, h0, h1, r, K0, K1, r > 17 ? 7 : 5, r > 17 ? '#5c4330' : null);
   }
-  function latarnia(m) { if (m.wl) return; /* budowla rysuje ją sama, wl = odległość światła od słupa */ teraz = cienkie(m.x, m.y); var c = Math.cos(m.a), s = Math.sin(m.a); walec(m.x, m.y, 0, 1.6, 1, 62, 5, '#4a4f5a'); belka(m.x, m.y, 62, m.x + c * 26, m.y + s * 26, 67, 0.8, '#4a4f5a'); pud(m.x + c * 25 - 4, m.y + s * 25 - 4, 65.4, 8, 8, 1.8, '#4a4f5a'); pud(m.x + c * 25 - 3, m.y + s * 25 - 3, 64.2, 6, 6, 1.2, swiec('#ffe6ae')); }
+  /* rurka po łamanej w pionowej płaszczyźnie o kierunku (c, s); t: [[odległość, wysokość, promień], …]. Sąsiednie człony mają wspólny koniec, więc łuk nie pęka. */
+  function rurka(x, y, c, s, t, k) {
+    k = typeof k === 'string' ? rgb(k) : k; var T = teraz, i, W = t.map(function (p, n) { var a = t[Math.max(0, n - 1)], b = t[Math.min(t.length - 1, n + 1)], g = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = (b[0] - a[0]) / g, h = (b[1] - a[1]) / g; return [0, 1, 2, 3].map(function (j) { var f = j * 2.0944, u = Math.cos(f), v = Math.sin(f), N = [-c * h * u - s * v, d * u, -s * h * u + c * v]; return [x + c * p[0] + N[0] * p[2], p[1] + N[1] * p[2], y + s * p[0] + N[2] * p[2]].concat(N); }); });
+    for (i = 0; i < W.length - 1; i++) for (var j = 0; j < 3; j++) [W[i][j], W[i][j + 1], W[i + 1][j + 1], W[i][j], W[i + 1][j + 1], W[i + 1][j]].forEach(function (q) { lisc(T, q[0], q[1], q[2], q[3], q[4], q[5], k, 0.25, 1 - 0.5 / PASY); });
+  }
+  function latarnia(m) { if (m.wl) return; /* budowla rysuje ją sama, wl = odległość światła od słupa */ teraz = cienkie(m.x, m.y); var c = Math.cos(m.a), s = Math.sin(m.a); walec(m.x, m.y, 0, 1.6, 1.1, 57, 5, '#4a4f5a'); rurka(m.x, m.y, c, s, [[0, 56.6, 1.3], [1.7, 62.6, 1.2], [7, 65.8, 1.1], [26, 67, 0.9]], '#4a4f5a'); pud(m.x + c * 25 - 4, m.y + s * 25 - 4, 65.4, 8, 8, 1.8, '#4a4f5a'); pud(m.x + c * 25 - 3, m.y + s * 25 - 3, 64.2, 6, 6, 1.2, swiec('#ffe6ae')); }
 
   /* ---------- ziemia ---------- */
   function odejmij(x, y, x2, y2, dz) { // prostokąt minus prostokąty wody
@@ -374,10 +429,21 @@ var Miasto3D = (function () {
   }
   function matNieba() {
     return new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 m=vec4(mat3(viewMatrix)*position,1.); gl_Position=(projectionMatrix*m).xyww; }',
-      fragmentShader: 'uniform sampler2D uSzum; uniform vec3 uMgla; uniform vec3 uNiebo; uniform vec3 uKier; uniform vec3 uSlonce; uniform float uNoc; uniform float uCzas; uniform float uChmury; varying vec3 vD; void main(){ vec3 d=normalize(vD); float h=max(d.y,0.); vec3 k=mix(uMgla,uNiebo,1.-pow(1.-h,3.2)); float s=max(dot(d,uKier),0.); vec3 zl=uSlonce/max(.3,max(uSlonce.r,max(uSlonce.g,uSlonce.b))); k+=zl*(pow(s,900.)*2.5+pow(s,40.)*.22+pow(s,6.)*.1)*(1.-uNoc*.75); if(d.y>.02){ vec2 p=d.xz/(d.y+.18); vec2 q=p*.33+vec2(uCzas*.0016,0.); float c=texture2D(uSzum,q).r*.62+texture2D(uSzum,q*2.7+.3).r*.38; float g=smoothstep(.62-uChmury*.32,.78-uChmury*.2,c)*smoothstep(.02,.16,d.y); vec3 kc=mix(vec3(1.),uMgla,.25)*(.42+.58*clamp(uSlonce.g,0.,1.)); kc=mix(kc,kc*.72,smoothstep(.6,.95,c)); k=mix(k,kc,g*.85); if(uNoc>.2){ vec2 w=floor(p*70.); float r=fract(sin(dot(w,vec2(12.98,78.23)))*43758.5); k+=step(.9965,r)*uNoc*(1.-g)*(.5+.5*sin(uCzas*2.+r*900.))*vec3(.9,.95,1.); } } gl_FragColor=vec4(k,1.); }' });
+      fragmentShader: 'uniform sampler2D uSzum; uniform vec3 uMgla; uniform vec3 uNiebo; uniform vec3 uKier; uniform vec3 uSlonce; uniform float uNoc; uniform float uCzas; uniform float uChmury; varying vec3 vD; void main(){ vec3 d=normalize(vD); float h=max(d.y,0.); vec3 k=mix(uMgla,uNiebo,1.-pow(1.-h,3.2)); float s=max(dot(d,uKier),0.); vec3 zl=uSlonce/max(.3,max(uSlonce.r,max(uSlonce.g,uSlonce.b))); k+=zl*(pow(s,900.)*2.5+pow(s,40.)*.22+pow(s,6.)*.1)*(1.-uNoc);' +
+        ' if(uNoc>.1){ vec3 m=(d-uKier*s)*30.; float t=texture2D(uSzum,m.xy*.21+.4).r; k+=uNoc*(vec3(.55,.62,.8)*(pow(s,700.)*.35+pow(s,30.)*.1)); k=mix(k,vec3(.95,.95,.88)*(.62+.6*t),smoothstep(.99955,.99966,s)*uNoc); }' + // księżyc z ciemnymi plamami mórz
+        ' if(d.y>.02){ vec2 p=d.xz/(d.y+.18); vec2 q=p*.33+vec2(uCzas*.0016,0.); float c=texture2D(uSzum,q).r*.62+texture2D(uSzum,q*2.7+.3).r*.38; float g=smoothstep(.62-uChmury*.32,.78-uChmury*.2,c)*smoothstep(.02,.16,d.y); vec3 kc=mix(vec3(1.),uMgla,.25)*(.42+.58*clamp(uSlonce.g,0.,1.)); kc=mix(kc,kc*.72,smoothstep(.6,.95,c)); kc=mix(kc,mix(uNiebo,uMgla,.75)*(1.3-.35*c)+.01,uNoc);' +
+        /* gwiazdy: po jednej na oczko siatki w rzucie, który nie rozciąga kół; miejsce, jasność i barwa z piksela szumu */
+        ' if(uNoc>.2){ vec2 u=d.xz/(1.+d.y)*27.+64.; vec4 r=texture2D(uSzum,(floor(u)+.5)/256.); float j=fract(r.r*91.+r.g*17.+r.b*43.); vec2 o=fract(u)-.5-(fract(vec2(r.r*37.+r.a*11.,r.g*53.+r.b*29.))-.5)*.7; float a=smoothstep(.05+.04*j,.012,length(o)*(1.+d.y)); k+=a*(.12+.95*j*j*j*j)*(.82+.18*sin(uCzas*(1.+3.*j)+j*90.))*mix(vec3(.74,.84,1.),vec3(1.,.9,.76),fract(j*7.))*smoothstep(.07,.3,d.y)*smoothstep(.2,.9,uNoc); }' +
+        ' k=mix(k,kc,g*(.85-.2*uNoc)); } gl_FragColor=vec4(k,1.); }' });
   }
-  /* wzgórza na horyzoncie: prawie w kolorze mgły, więc miasto nie kończy się pustką */
-  function wzgorza(sc) { var g = new THREE.BufferGeometry(), p = [], k = [], i; for (i = 0; i < 46; i++) { var a = Math.PI * 0.94 + i / 45 * Math.PI * 1.12, R = 3400 + (i % 3) * 300, x = Math.cos(a) * R, y = Math.sin(a) * R, w = z(500, 900), h = z(150, 460), t = 5, j; for (j = 0; j < t; j++) { var b = j / t * 6.283, c = (j + 1) / t * 6.283; p.push(x + Math.cos(b) * w, -20, y + Math.sin(b) * w, x, h, y, x + Math.cos(c) * w, -20, y + Math.sin(c) * w); var q = 0.75 + 0.12 * Math.sin(b); k.push(q, q * 1.06, q, q + 0.08, q + 0.12, q + 0.06, q, q * 1.06, q); } } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(k, 3)); var m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'attribute vec3 color; varying vec3 vK; varying float vH; void main(){ vK=color; vH=position.y; vec4 m=vec4(mat3(viewMatrix)*(position*vec3(1.,cameraPosition.x>8700.?.4:1.,1.)-vec3(0.,cameraPosition.y*.35,0.)),1.); gl_Position=projectionMatrix*m; gl_Position.z=gl_Position.w*.9999; }', fragmentShader: 'uniform vec3 uMgla; uniform vec3 uOtocz; varying vec3 vK; varying float vH; void main(){ gl_FragColor=vec4(mix(uMgla,uMgla*vK*vec3(.62,.72,.7),smoothstep(0.,120.,vH)),1.); }', depthWrite: false, side: THREE.DoubleSide })); m.frustumCulled = false; m.renderOrder = -9; sc.add(m); }
+  /* pasma wzgórz na horyzoncie: dwa łagodne grzbiety, które u podnóża rozpływają się w mgle, więc miasto nie kończy się pustką */
+  function wzgorza(sc) {
+    var g = new THREE.BufferGeometry(), p = [], k = [], n = 84; [[3900, 430, 0.62, 0.7], [3300, 250, 0.9, 2.9]].forEach(function (o) {
+      function pkt(i) { var t = i / n, a = Math.PI * (0.92 + 1.16 * t), f = o[3], h = o[1] * Math.pow(Math.max(0, Math.sin(Math.PI * t)), 0.4) * (0.52 + 0.26 * Math.sin(t * 19 + f) + 0.15 * Math.sin(t * 43 + f * 3) + 0.07 * Math.sin(t * 101 + f * 7)); return [Math.cos(a) * o[0], h, Math.sin(a) * o[0], o[2] * (0.35 + 0.65 * Math.min(1, h / o[1] * 1.4))]; }
+      for (var i = 0; i < n; i++) { var A = pkt(i), B = pkt(i + 1); [[A, 0], [B, 0], [B, 1], [A, 0], [B, 1], [A, 1]].forEach(function (q) { p.push(q[0][0], q[1] ? q[0][1] : -30, q[0][2]); k.push(q[1] ? q[0][3] : 0); }); } });
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('sila', new THREE.Float32BufferAttribute(k, 1));
+    var m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'attribute float sila; varying float vS; void main(){ vS=sila; vec4 m=vec4(mat3(viewMatrix)*(position*vec3(1.,cameraPosition.x>8700.?.4:1.,1.)-vec3(0.,cameraPosition.y*.35,0.)),1.); gl_Position=projectionMatrix*m; gl_Position.z=gl_Position.w*.9999; }', fragmentShader: 'uniform vec3 uMgla; uniform vec3 uNiebo; varying float vS; void main(){ gl_FragColor=vec4(mix(uMgla,mix(uMgla,uNiebo,.5)*vec3(.84,.88,.88),vS),1.); }', depthWrite: false, side: THREE.DoubleSide })); m.frustumCulled = false; m.renderOrder = -9; sc.add(m);
+  }
 
   /* ---------- składanie ---------- */
   var gotowe = null;
@@ -386,14 +452,30 @@ var Miasto3D = (function () {
     s.uniforms.uKam = u; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOko;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvOko=' + (calosc ? '(modelViewMatrix*instanceMatrix*vec4(0.,9.,0.,1.)).xyz;' : 'mvPosition.xyz;'));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOko; uniform vec2 uKam;').replace('#include <clipping_planes_fragment>', 'float jest=min(max(smoothstep(uKam.x*.8,uKam.x*.96,-vOko.z),smoothstep(uKam.y*.55,uKam.y,length(vOko.xy))),smoothstep(10.,24.,length(vOko))); if(jest<.97){ vec2 q=mod(floor(gl_FragCoord.xy),4.),h=floor(q*.5); if(jest<=fract(q.x*.5+q.y*q.y*.75)+fract(h.x*.5+h.y*h.y*.75)*.25) discard; }');
   }
+  /* Liście w siatce rzeczy cienkich (zob. kepa). Faktura liści kępy zawsze leży na wprost oka, jak na karcie, więc przy krawędzi się nie zgniata.
+     Brzeg wycinamy według liści (uSzum.a) i plam (uSzum.r), a światło liczymy dla piksela, z ciemnym wnętrzem i ciepłą poświatą latarni nocą.
+     Słupy i pnie idą zwykłą drogą. */
+  function listowie(s) {
+    ['uSzum', 'uSlonce', 'uOtocz', 'uNoc', 'uCzas'].forEach(function (u) { s.uniforms[u] = U[u]; });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNo; varying vec3 vKi; varying vec2 vLi; uniform float uCzas;')
+      .replace('#include <uv_vertex>', 'vLi=floor(uv/100.); vUv=uv-vLi*100.; vLi.y/=9.; vNo=normal*2.;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKi=transformed+viewMatrix[3].xyz*mat3(viewMatrix); if(vLi.x>.5){ if(vLi.x<1.5){ vec3 w=vKi-vNo*vUv.y,r=normalize(vec3(-w.z,.0,w.x+.01)); vUv=vec2(dot(vNo,r),dot(vNo,normalize(cross(r,w))))*vUv.y/' + LIS + '.+vUv.x*vec2(1.,1.7); } vec2 d=sin(uCzas*vec2(1.1,.8)+position.xz*.04+position.y*.03)*.5; transformed.xz+=d; vKi.xz+=d; }');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNo; varying vec3 vKi; varying vec2 vLi; uniform sampler2D uSzum; uniform vec3 uSlonce; uniform vec3 uOtocz; uniform float uNoc;')
+      .replace('#include <map_fragment>', 'vec4 lisc=vec4(0.); if(vLi.x>.5){ vec4 q=texture2D(uSzum,vUv); float e=length(vKi),g=q.a*.24+(q.r-.5)*.95,o; vec3 w=vKi/e,n;' +
+        ' if(vLi.x<1.5){ n=vNo-w*dot(vNo,w); o=length(n); n-=w*sqrt(max(0.,1.-o*o)); o=min(.7+g,.98)-o; } else { o=length(vNo); n=vNo/o; o=o-.72+g; }' +
+        ' lisc.a=clamp(o*2600./e+.5,0.,1.); if(lisc.a<.1) discard;' +
+        ' float d=clamp(dot(n,vec3(-.516,.749,.416))*.6+.36+(q.a-.5)*.45+(q.r-.5)*.5,vLi.x>1.5?.4:0.,1.); vec3 k=vColor*(.34+.92*q.a)*(.5+q.r);' +
+        ' lisc.rgb=k*(uOtocz*(.86+.4*n.y)+uSlonce*d*d*1.3+vec3(1.,.74,.42)*uNoc*vLi.y*(.62-.42*n.y)); } else {\n#include <map_fragment>\n}')
+      .replace('#include <tonemapping_fragment>', 'if(vLi.x>.5) gl_FragColor=lisc;\n#include <tonemapping_fragment>');
+  }
   function kroki() { // lista porcji pracy: telewizor buduje miasto w trakcie zapowiedzi, bez zamrażania obrazu
     var sc = new THREE.Group(), at, M = { grupa: sc, U: U, syg: SYG }, t = [], n, D = P.drzewa, B = P.budynki; K = kawalki(); SYG.length = 0; zi = 77;
     t.push(function () { at = atlas(); }, function () { U.uSzum.value = szum(); }, function () { U.uCien.value = cienie(0, 0, P.MIASTO, P.WYS, 2048); }, function () { U.uCienD.value = cienie(P.DOL.x, P.DOL.y, P.DOL.x2 - P.DOL.x, P.DOL.y2 - P.DOL.y, 1024); }, ziemia);
     for (n = 0; n < B.length; n += 60) (function (a) { t.push(function () { B.slice(a, a + 60).forEach(budynek); }); })(n); for (n = 0; n < D.length; n += 160) (function (a) { t.push(function () { D.slice(a, a + 160).forEach(drzewo); }); })(n);
-    t.push(function () { P.lampy.forEach(latarnia); M.szyldy = szyldy(sc); }, tunel, zbocza, function () { M.cz = []; atlasCz(function (m, e) { M.cz.push(new THREE.MeshLambertMaterial({ map: m, emissiveMap: e, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 0, vertexColors: true })); }); }); Czestochowa.spis.forEach(function (m) { t.push(function () { if (m.rysuj) Czestochowa.wykonaj(m, function () { var bylo = m.lustro && ileJest(); m.rysuj(narzedzia(m)); if (bylo) { odbij(m.T, 0, 0); bylo.forEach(function (b) { odbij(b[0], b[1], b[2]); }); } }); }); });
+    t.push(function () { P.lampy.forEach(latarnia); M.szyldy = szyldy(sc); }, tunel, zbocza, function () { M.cz = []; atlasCz(function (m, e) { M.cz.push(new THREE.MeshLambertMaterial({ map: m, emissiveMap: e, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 0, vertexColors: true })); }); }); Czestochowa.spis.forEach(function (m) { t.push(function () { if (m.rysuj) Czestochowa.wykonaj(m, function () { var bylo = m.lustro && ileJest(); m.rysuj(narzedzia(m)); koniecLisci(); if (bylo) { odbij(m.T, 0, 0); bylo.forEach(function (b) { odbij(b[0], b[1], b[2]); }); } }); }); });
     t.push(function () {
       M.mur = new THREE.MeshLambertMaterial({ map: at[0], emissiveMap: at[1], emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 0, vertexColors: true }); M.ziemia = matZiemi(); M.kaw = [];
-      M.drobne = M.mur.clone(); M.drobne.onBeforeCompile = function (s) { rozplyw(s, U.uKam); };
+      M.drobne = M.mur.clone(); M.drobne.alphaToCoverage = true; M.drobne.onBeforeCompile = function (s) { rozplyw(s, U.uKam); listowie(s); };
       function siatka(T, mat) { if (!T.p.length) return; var g = new THREE.BufferGeometry(), o; g.setAttribute('position', new THREE.Float32BufferAttribute(T.p, 3)); g.setAttribute('normal', Modele.bajty(T.n, 3, 127, Int8Array)); g.setAttribute('color', Modele.bajty(T.c, 3, 255, Uint8Array)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T.u, 2)); g.computeBoundingSphere(); o = new THREE.Mesh(g, mat); o.matrixAutoUpdate = false; sc.add(o); M.kaw.push(o); }
       function ziemiaK(T) { if (T.gp.length) { var o, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T.gp, 3)); g.setAttribute('kol', Modele.bajty(T.gc, 3, 255, Uint8Array)); g.setAttribute('waga', new THREE.Float32BufferAttribute(T.gw, 3)); g.computeBoundingSphere(); o = new THREE.Mesh(g, M.ziemia); o.matrixAutoUpdate = false; sc.add(o); } } K.forEach(function (T) { siatka(T, M.mur); siatka(T.d, M.drobne); ziemiaK(T); }); Czestochowa.spis.forEach(function (m) { if (m.T) { siatka(m.T, M.cz[m.wys === CZA / 2 ? 1 : 0]); ziemiaK(m.T); m.T = null; } }); M.trojkaty = K.reduce(function (a, T) { return a + (T.p.length + T.gp.length + T.d.p.length) / 9; }, 0); K = null; teraz = null;
       var w, o, q = [], D2 = 7000; function wod(x, y, x2, y2) { q.push(x, -12, y, x, -12, y2, x2, -12, y2, x, -12, y, x2, -12, y2, x2, -12, y); } P.woda.forEach(function (o) { if (o.r) { for (var i = 0; i < 28; i++) { var a = i / 28 * 6.2832, b = (i + 1) / 28 * 6.2832; q.push(o.x, KRAW + 0.8, o.y, o.x + Math.cos(b) * o.r, KRAW + 0.8, o.y + Math.sin(b) * o.r, o.x + Math.cos(a) * o.r, KRAW + 0.8, o.y + Math.sin(a) * o.r); } return; } if (o.morze) return; wod(o.x, o.y, o.x2, o.y2); }); P.kwartaly.forEach(function (o) { if (o.typ === 'W') return; }); for (var a = -D2; a < P.SZER + D2; a += 2000) wod(a, P.LAD - 40, a + 2000, P.WYS + D2); P.krawedzie.forEach(function (e) { if (e.most) { var A = P.wezly[e[0]], C = P.wezly[e[1]]; wod(A.x + 70, A.y - 70, C.x - 70, A.y + 70); } }); w = new THREE.BufferGeometry(); w.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); o = new THREE.Mesh(w, matWody()); o.frustumCulled = false; sc.add(o);

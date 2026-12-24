@@ -141,7 +141,7 @@
     b.mur(KAM[0], KAM[1], KAM[2] - KAM[0], KAM[3] - KAM[1], 88); MUREK.forEach(function (p) { var g = p[4] ? pasZieleni(p) : p, x = Math.min(p[0] - 2, g[0]), y = Math.min(p[1] - 2, g[1]); b.mur(x, y, Math.max(p[2] + 2, g[2]) - x, Math.max(p[3] + 2, g[3]) - y, p[4] ? 11 : 9); });
     b.pien(FIGURA[0], FIGURA[1]); b.pien(KRZYZ[0], KRZYZ[1]); KULE.forEach(function (o) { b.lampa(o[0], o[1], 0, 0.01); }); KRZEWY.forEach(function (o) { b.slup(o[0], o[1]); }); GABLOTY.concat([NAZWA]).forEach(function (o, n) { (n < 2 ? [-12, -4, 4, 12] : [-20, -12, -4, 4, 12, 20]).forEach(function (u) { b.slup(o[0] + u * Math.sin(o[2]), o[1] - u * Math.cos(o[2])); }); }); [3480, 3488, 3496, 3504].forEach(function (y) { b.slup(10189, y); });
     // stare drzewa po bokach: z placu widać całą fasadę, z bocznych ulic kościół prześwituje pod koronami
-    [[9916, 3277, 35, 138], [10188, 3277, 34, 132], [9914, 3449, 24, 106], [10170, 3497, 34, 130], [10126, 3508, 20, 98], [9973, 3509, 18, 92]].forEach(function (d) { b.drzewo(d[0], d[1], d[2], 'lisc', d[3]); }); b.drzewo(10121, 3365, 5, 'iglak', 24);
+    [[9913, 3324, 34, 138], [10187, 3330, 33, 132], [9914, 3449, 24, 106], [10170, 3497, 34, 130], [10126, 3508, 20, 98], [9973, 3509, 18, 92]].forEach(function (d) { b.drzewo(d[0], d[1], d[2], 'lisc', d[3]); }); b.drzewo(10121, 3365, 5, 'iglak', 24);
     [[9991, 3292, 0], [10109, 3290, PI], [9923, 3377, 0], [10160, 3351, -PI / 2], [10160, 3482, PI / 2], [9926, 3464, 0]].forEach(function (o) { b.grat(o[0] + (((o[2] - o[0] * 7 - o[1]) % 6) + 6) % 6 / 7, o[1], 'lawka'); }); b.grat(9993, 3306, 'kosz'); b.grat(10176, 3458, 'kosz'); // kąt gratu wynika z położenia: 7x + y modulo 6
   }
 
