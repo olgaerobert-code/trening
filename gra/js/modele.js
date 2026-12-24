@@ -6,7 +6,7 @@ var Modele = (function () {
   function Bud() { this.p = []; this.n = []; this.c = []; this.m = []; this.kol = [1, 1, 1]; this.lak = 0; this.sw = 0; }
   function rgb(h) { var v = parseInt(h.slice(1), 16); return [(v >> 16) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; }
   var B = Bud.prototype;
-  B.k = function (h, lak, sw) { this.kol = typeof h === 'string' ? rgb(h) : h; this.lak = lak || 0; this.sw = sw || 0; return this; };
+  B.k = function (h, lak, sw) { this.kol = typeof h === 'string' ? rgb(h) : h; this.lak = lak || 0; this.sw = sw || (h === SZYBA ? 6 : 0); return this; }; // 6 = szyba, za nią widać kierowcę
   /* trójkąt zwrócony na zewnątrz względem środka s */
   B.tri = function (a, b, c, s, nn) {
     var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, d = Math.hypot(nx, ny, nz); if (d < 1e-6) return; nx /= d; ny /= d; nz /= d;
@@ -69,6 +69,8 @@ var Modele = (function () {
     function mix(p, q, t) { return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]; } function szyba(a, c, d, e, dx, dz) { var i = 0.1; function pt(u, v) { var r = mix(mix(a, c, u), mix(e, d, u), v); r[0] += dx; r[2] += dz; r[1] += 0.05; return r; } b.quad(pt(i * 0.7, i), pt(1 - i * 0.7, i), pt(1 - i * 0.7, 1 - i), pt(i * 0.7, 1 - i), s); }
     b.k(SZYBA); szyba(C, odb(C), odb(D), D, 0.25, 0); szyba(A, odb(A), odb(E), E, -0.25, 0); var n = o.ok || 2, i; for (i = 0; i < n; i++) { var p = i / n, q = (i + 1) / n, zz = 0.25; if (o.slepe && o.slepe.indexOf(i) >= 0) continue; szyba(mix(A, C, p), mix(A, C, q), mix(E, D, q), mix(E, D, p), 0, -zz); szyba(odb(mix(A, C, p)), odb(mix(A, C, q)), odb(mix(E, D, q)), odb(mix(E, D, p)), 0, zz); }
   }
+  /* gdzie w układzie auta jest głowa kierowcy (x, y, z) i przednie drzwi: zawias dx, długość dl, próg y0, dół szyby y1, dach y2, połowa szerokości w */
+  var KAB = {}; function fotel(typ, x, y, z, dx, dl, y0, y1, y2, w) { KAB[typ] = { x: x, y: y, z: z, dx: dx, dl: dl, y0: y0, y1: y1, y2: y2, w: w }; }
   function kola(typ, os, w, r, sz) { KOLA[typ] = []; os.forEach(function (x, i) { [-1, 1].forEach(function (s) { KOLA[typ].push([x, s * (w - sz * 0.5 + 0.3), r, sz, i === os.length - 1 ? 1 : 0]); }); }); }
   function nadkola(b, os, w, r) { b.k(CZERN); os.forEach(function (x) { [-1, 1].forEach(function (s) { b.walec('z', x, r, s > 0 ? w - 3 : -w - 0.12, r + 0.9, r + 0.9, 3.12, 10); }); }); }
   function lampy(b, L, w, yp, yt, o) { o = o || {}; var h = o.h || 1.9, sz = o.sz || 4; b.k('#f6f3df', 0, 1).box(L - 0.6, yp, -w + 0.7, L + 0.25, yp + h, -w + 0.7 + sz).box(L - 0.6, yp, w - 0.7 - sz, L + 0.25, yp + h, w - 0.7); b.k('#c9201c', 0, 2).box(-L - 0.25, yt, -w + 0.6, -L + 0.6, yt + h, -w + 0.4 + sz).box(-L - 0.25, yt, w - 0.4 - sz, -L + 0.6, yt + h, w - 0.6); b.k('#f4f4ee').box(L, yp - 2.6, -2.6, L + 0.4, yp - 1.2, 2.6).box(-L - 0.4, yt - 1.8, -2.6, -L, yt - 0.4, 2.6); }
@@ -79,12 +81,13 @@ var Modele = (function () {
     kabina(b, { x0: o.k0, x1: o.k1, x2: o.k2, x3: o.k3, y0: p - 0.3, y1: o.H, w0: w - 0.7, w1: w - 2.7, ok: o.ok || 2 });
     nadkola(b, os, w, o.r); b.k(CZERN).box(L - 1, d + 0.2, -w + 2, L + 0.5, d + 1.9, w - 2).box(-L - 0.5, d + 0.2, -w + 2, -L + 1, d + 1.9, w - 2).box(-L * 0.55, d - 0.4, -w - 0.12, L * 0.5, d + 0.9, w + 0.12).box(L - 0.6, m - 3.3, -w * 0.42, L + 0.15, m - 1.5, w * 0.42);
     lampy(b, L - 0.4, w - 0.9, m - 3.5, bg - 3.8, o.lm); b.k('#ffffff', 1).box(o.k1 - 3.4, p + 0.1, -w - 1.5, o.k1 - 1.8, p + 1.5, -w + 0.6).box(o.k1 - 3.4, p + 0.1, w - 0.6, o.k1 - 1.8, p + 1.5, w + 1.5);
-    b.k('#2a2c33').box(o.k0 + 8, p - 2.1, -w - 0.12, o.k0 + 10, p - 1.6, w + 0.12).box(o.k0 + 18, p - 2.1, -w - 0.12, o.k0 + 20, p - 1.6, w + 0.12); if (o.dod) o.dod(b, L, w); kola(typ, os, w, o.r, o.ko || 2.7); return b;
+    b.k('#2a2c33').box(o.k0 + 8, p - 2.1, -w - 0.12, o.k0 + 10, p - 1.6, w + 0.12).box(o.k0 + 18, p - 2.1, -w - 0.12, o.k0 + 20, p - 1.6, w + 0.12); if (o.dod) o.dod(b, L, w); kola(typ, os, w, o.r, o.ko || 2.7); fotel(typ, o.k3 - 4.7, o.H - 2.35, -w * 0.43, o.k1 - 1, Math.max(10.5, (o.k1 - o.k0) / (o.ok || 2)), d + 1, p, o.H - 0.7, w); return b;
   }
   function kogut(b, x, y, w) { b.k('#20242c').box(x - 1.6, y, -w, x + 1.6, y + 0.6, w); b.k('#d3282a', 0, 3).box(x - 1.4, y + 0.6, -w, x + 1.4, y + 2.1, -0.8); b.k('#2a62e0', 0, 4).box(x - 1.4, y + 0.6, 0.8, x + 1.4, y + 2.1, w); b.k('#e8ecf2').box(x - 1.2, y + 0.6, -0.8, x + 1.2, y + 1.7, 0.8); }
   function pudlo(typ, L, w, H, o) { // dostawczaki, autobusy: skrzynia z kabiną
     var b = new Bud(), d = 3, os = o.os, sl = o.sk || 6; b.k('#ffffff', 1).loft([[-L, d, H - 0.6, w - 0.4, 1.4], [-L + 1, d - 0.2, H, w, 1.6], [L - sl, d - 0.2, H, w, 1.8], [L - sl * 0.25, d - 0.2, H * o.czo, w - 0.2, 1.4], [L, d + 1, H * o.czo - 2.4, w - 0.8, 1.4]]); nadkola(b, os, w, o.r); kola(typ, os, w, o.r, 3); return b;
   }
+  fotel('dostaw', 13.5, 17.9, -5.5, 20, 9, 4, 14.2, 20, 11); fotel('karetka', 14.5, 18.2, -5.6, 21, 9, 4, 14.4, 20.4, 11.2); fotel('opanc', 18.5, 19.4, -6, 24.5, 9, 5.5, 16.4, 21.4, 12.2); fotel('bus', 48, 20, -6.3, 54, 9, 4.5, 9, 25, 12.7); fotel('smiec', 30, 19.2, -6.2, 34.5, 10, 5, 14.8, 21.4, 12.4); fotel('traktor', -6.5, 18.7, 0, 0.6, 12, 9.4, 12, 22.6, 7.6); fotel('smig', 4, 15.3, -3.6, 7.4, 10, 6.5, 10.8, 17, 8.8);
   var AUTA = {
     malusz: function () { return osobowy('malusz', { L: 34, w: 17, H: 14, pas: 9.2, maska: 8.6, bagaz: 9.4, k0: -15.5, k1: 7.5, k2: -10, k3: 2.5, r: 2.9, t: 0.6, p: 0.62, ko: 2.2, lm: { sz: 2.6, h: 2.4 } }); },
     sedan: function () { return osobowy('sedan', { L: 45, w: 19.4, H: 14, pas: 9, maska: 8.6, bagaz: 9.2, k0: -15, k1: 9, k2: -9, k3: 2, r: 3.3, t: 0.6, p: 0.64 }); },
@@ -114,8 +117,8 @@ var Modele = (function () {
      (mat: 0 koszula, 1 spodnie, 2 skóra, 3 włosy, 4 buty, 5 czerń, 6 biel, 7 kolor własny) i w jakim wariancie się pokazuje (w). */
   var KO = { tulow: 0, glowa: 1, ramieL: 2, przedL: 3, ramieP: 4, przedP: 5, udoL: 6, lydkaL: 7, udoP: 8, lydkaP: 9 };
   var FRYZ = { krotkie: 1, dlugie: 2, czapka: 3, policja: 4, irokez: 5, kok: 6, helm: 7, lysy: 8, kapelusz: 9, beret: 10, afro: 11, kask: 12 }, RZECZ = { kij: 1, korek: 2, sikawka: 3, groch: 4, petarda: 5, fajer: 6, telefon: 7, torba: 8, wiatr: 9, mlynek: 10, zupa: 11, flaga: 12, choragiew: 13, krzyz: 14 };
-  function czlowiek(prosty) { // prosty: sylwetka na dalszy plan
-    var b = new Bud(), K = []; if (prosty) b.ogr = 5; function cz(kosc, mat, fr, rz, f) { if (prosty && (mat === 6 && kosc > 5 || kosc === 1 && !fr && mat > 4)) return; var od = b.p.length / 3; b.k(mat === 7 ? '#8a5a34' : '#ffffff'); f(b); for (var i = od; i < b.p.length / 3; i++) K.push(kosc, mat, fr || 0, rz || 0); }
+  function czlowiek(prosty) { // prosty: 1 = dalszy plan, 2 = z daleka (bez butów, nakryć głowy i drobnych rzeczy w dłoni)
+    var b = new Bud(), K = []; if (prosty) b.ogr = prosty > 1 ? 4 : 5; function cz(kosc, mat, fr, rz, f) { if (prosty && (mat === 6 && kosc > 5 || kosc === 1 && !fr && mat > 4)) return; if (prosty > 1 && (fr || rz && rz < 12 || !rz && mat > 3)) return; var od = b.p.length / 3; b.k(mat === 7 ? '#8a5a34' : '#ffffff'); f(b); for (var i = od; i < b.p.length / 3; i++) K.push(kosc, mat, fr || 0, rz || 0); }
     // wzrost 17,6; biodra na 8.8, barki na 14.2
     cz(0, 1, 0, 0, function (q) { q.obly([[7.7, 0, 0, 1.0, 1.5], [8.4, 0, 0, 1.38, 1.95], [9.7, 0, 0, 1.3, 1.85]], 12); });
     cz(0, 5, 0, 0, function (q) { q.obly([[9.25, 0, 0, 1.4, 1.96], [9.75, 0, 0, 1.4, 1.96]], 12); }); cz(0, 7, 0, 0, function (q) { q.k('#c9a24a').box(1.34, 9.2, -0.32, 1.5, 9.8, 0.32); });
@@ -135,7 +138,7 @@ var Modele = (function () {
     });
     // włosy i nakrycia głowy: tyl = włosy na potylicy i nad uszami, czub = czupryna z linią włosów nad czołem
     function tyl(q) { return q.kula(-0.43, 16.45, 0, 1.03, 1.12, 1.18, 8, 5); } function czub(q) { return q.kula(-0.2, 17, 0, 1.36, 1.34, 1.27, 12, 6); } var SIWE = '#b9b5ae', CIEMNE = '#3f2c20';
-    [1, 2, 6].forEach(function (f) { cz(1, 3, f, 0, function (q) { tyl(czub(q)); }); }); [3, 4, 9, 12].forEach(function (f) { cz(1, 7, f, 0, function (q) { tyl(q.k(CIEMNE)); }); });
+    [1, 2, 6].forEach(function (f) { cz(1, 3, f, 0, function (q) { tyl(czub(q)); }); }); if (prosty > 1) cz(1, 3, 0, 0, czub); [3, 4, 9, 12].forEach(function (f) { cz(1, 7, f, 0, function (q) { tyl(q.k(CIEMNE)); }); });
     cz(1, 3, 2, 0, function (q) { q.obly([[13.1, -1.42, 0, 0.28, 0.85], [14.2, -1.08, 0, 0.6, 1.2], [15.6, -0.62, 0, 0.98, 1.36], [16.9, -0.3, 0, 1.25, 1.3]], 10); }); cz(1, 3, 6, 0, function (q) { q.kula(-1.22, 18.15, 0, 0.74, 0.7, 0.74, 9, 5); }); cz(1, 3, 11, 0, function (q) { q.kula(-0.64, 17.6, 0, 1.87, 1.72, 1.96, 12, 7); });
     cz(1, 3, 5, 0, function (q) { q.kula(-0.34, 17.6, 0, 1.45, 1.85, 0.27, 12, 8); }); cz(1, 3, 3, 0, function (q) { q.kula(-0.08, 17.3, 0, 1.43, 1.12, 1.31, 12, 6); q.obly([[16.98, 1.2, 0, 1.3, 1.02], [17.16, 1.15, 0, 1.24, 0.98]], 12); });
     cz(1, 5, 4, 0, function (q) { q.obly([[17.05, -0.05, 0, 1.36, 1.24], [17.7, -0.05, 0, 1.42, 1.3], [18.2, -0.1, 0, 1.95, 1.8], [18.5, -0.15, 0, 1.6, 1.5]], 12); q.obly([[17.02, 1.05, 0, 1.15, 1], [17.18, 1, 0, 1.1, 0.96]], 10); }); cz(1, 6, 4, 0, function (q) { q.box(1.42, 17.45, -0.32, 1.72, 18.1, 0.32); });
@@ -179,5 +182,5 @@ var Modele = (function () {
     walizka: function (b) { b.k('#6b3f22').box(-5, 0, -1.6, 5, 7.4, 1.6); b.k('#f3c93a').box(-3.4, 5, 1.5, -2.4, 6.2, 1.9).box(2.4, 5, 1.5, 3.4, 6.2, 1.9).box(-1.8, 7.4, -0.4, 1.8, 8.6, 0.4); }, strzala: function (b) { b.k('#ffffff').walec('y', 0, 0, 0, 0.05, 5, 8, 4); }
   };
   function grat(t) { var b = new Bud(); (GRATY[t] || GRATY.skrzynka)(b); return b.geo(); }
-  return { Bud: Bud, rgb: rgb, bajty: bajty, AUTA: AUTA, KOLA: KOLA, auto: function (t) { return AUTA[t]().geo(); }, kolo: function () { return kolo().geo(); }, smiglo: function () { return smiglo().geo(); }, czlowiek: czlowiek, prosty: function () { return czlowiek(true); }, grat: grat, GRATY: Object.keys(GRATY), FRYZ: FRYZ, RZECZ: RZECZ, KO: KO };
+  return { Bud: Bud, rgb: rgb, bajty: bajty, AUTA: AUTA, KOLA: KOLA, KAB: KAB, auto: function (t) { return AUTA[t]().geo(); }, kolo: function () { return kolo().geo(); }, smiglo: function () { return smiglo().geo(); }, czlowiek: czlowiek, prosty: function () { return czlowiek(true); }, zDaleka: function () { return czlowiek(2); }, grat: grat, GRATY: Object.keys(GRATY), FRYZ: FRYZ, RZECZ: RZECZ, KO: KO };
 })();

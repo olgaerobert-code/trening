@@ -32,28 +32,28 @@ var Czestochowa = (function () {
 
   /* pocztówki: miejsce na mapie, zdjęcie ([x, y, wys., na co patrzy: x, y, wys., kąt widzenia]) i jedno prawdziwe zdanie */
   var KARTKI = [
-    { id: 'klasztor', x: 11000, y: 2960, foto: [10912, 2872, 76, 11690, 2968, 262, 64], fakt: '' },
-    { id: 'mury', x: 11560, y: 3470, foto: [10985, 3570, 250, 11470, 3010, 70, 58], fakt: '' },
-    { id: 'stadion', x: 9800, y: 1943, foto: [9560, 2190, 170, 9760, 1880, 10, 60], fakt: '' },
-    { id: 'ratusz', x: 10050, y: 2890, foto: [10110, 2830, 30, 10040, 2560, 55, 55], fakt: '' },
-    { id: 'jakub', x: 10050, y: 3245, foto: [10034, 3200, 56, 10050, 3400, 76, 66], fakt: '' },
-    { id: 'aleje', x: 9420, y: 2960, foto: [9330, 2960, 70, 11300, 2960, 170, 42], fakt: '' },
-    { id: 'zamek', x: 11016, y: 2076, foto: [10950, 2215, 80, 11440, 1840, 165, 62], fakt: '' },
-    { id: 'zuzel', x: 9730, y: 4140, foto: [9500, 4270, 150, 9780, 4000, 10, 60], fakt: '' },
-    { id: 'katedra', x: 11400, y: 3680, foto: [11300, 3660, 60, 11420, 4000, 110, 60], fakt: '' },
-    { id: 'zapalki', x: 10550, y: 2240, foto: [10450, 2260, 60, 10560, 1900, 40, 55], fakt: '' },
-    { id: 'huta', x: 10550, y: 3680, foto: [10450, 3660, 60, 10560, 4000, 60, 55], fakt: '' }
+    { id: 'klasztor', x: 11000, y: 2960, foto: [10912, 2872, 76, 11690, 2968, 306, 64], fakt: 'Na iglicy wieży siedzi kruk z bochenkiem chleba. Rozpiętość jego skrzydeł to 170 cm.' },
+    { id: 'mury', x: 11560, y: 3470, foto: [10985, 3570, 250, 11470, 3010, 70, 58], fakt: 'W 1655 roku Szwedzi oblegali tę twierdzę, ale jej nie zdobyli i 27 grudnia odstąpili.' },
+    { id: 'stadion', x: 9800, y: 1943, foto: [9560, 2190, 170, 9760, 1880, 10, 60], fakt: 'Raków wrócił tu wiosną 2021 roku, a dwa lata później został mistrzem Polski.' },
+    { id: 'ratusz', x: 10050, y: 2890, foto: [9984, 2868, 36, 9992, 2560, 104, 60], fakt: 'Stanął w pół drogi między Starą i Nową Częstochową, które w 1826 roku połączono w jedno.' },
+    { id: 'jakub', x: 10050, y: 3245, foto: [10034, 3200, 56, 10050, 3400, 80, 66], fakt: 'Zbudowany w 1872 roku jako cerkiew. Katolickim kościołem jest od I wojny światowej.' },
+    { id: 'aleje', x: 9420, y: 2960, foto: [9190, 2960, 112, 11300, 2960, 140, 50], fakt: 'Wytyczył je Jan Bernhard w 1818 roku: prosto na wieżę Jasnej Góry.' },
+    { id: 'zamek', x: 11016, y: 2076, foto: [10950, 2215, 80, 11440, 1840, 165, 62], fakt: 'Wieża jest u podstawy kwadratowa, wyżej okrągła, a na szczycie ośmioboczna i z cegły.' },
+    { id: 'zuzel', x: 9730, y: 4132, foto: [9352, 3990, 92, 9700, 4085, 48, 64], fakt: 'Wieczorem tor oświetla 26 masztów ustawionych dookoła stadionu.' },
+    { id: 'katedra', x: 11080, y: 3985, foto: [10712, 3985, 44, 11300, 3985, 210, 62], fakt: 'Budowano ją od 1901 do 1927 roku na miejscu dawnego cmentarza.' },
+    { id: 'zapalki', x: 10550, y: 2240, foto: [10450, 2260, 60, 10560, 1900, 40, 55], fakt: 'W 1913 roku sfilmowano tu pożar. To jeden z najstarszych zachowanych polskich dokumentów.' },
+    { id: 'huta', x: 10556, y: 3930, foto: [10440, 4150, 150, 10560, 3930, 90, 60], fakt: 'Jej blachy poszły między innymi na most Świętokrzyski w Warszawie.' }
   ];
   function kartka(id) { for (var i = 0; i < KARTKI.length; i++) if (KARTKI[i].id === id) return KARTKI[i]; return null; }
   /* pierwszy wjazd: kamera płynie nad deptakiem Alej pod wieżę; u: 0…1, wynik jak pole foto */
-  var LOT = [[0, 9080, 2960, 34, 9900, 2960, 60, 64], [0.3, 9330, 2960, 74, 10900, 2960, 130, 58], [0.75, 10060, 2960, 138, 11698, 2960, 220, 52], [1, 10380, 2960, 128, 11698, 2960, 262, 50]], LOT_ILE = 7;
+  var LOT = [[0, 9080, 2960, 34, 9900, 2960, 60, 64], [0.3, 9330, 2960, 74, 10900, 2960, 130, 58], [0.75, 10060, 2960, 138, 11698, 2960, 220, 52], [1, 10380, 2960, 128, 11698, 2960, 300, 50]], LOT_ILE = 7;
   function przelot(u) {
     for (var i = 1; i < LOT.length - 1 && u > LOT[i][0]; i++); var a = LOT[i - 1], b = LOT[i], p = LOT[i - 2] || a, n = LOT[i + 1] || b, s = Math.max(0, Math.min(1, (u - a[0]) / (b[0] - a[0]))), w = [], j;
     for (j = 1; j < 8; j++) { var d = b[0] - a[0], m0 = p === a ? 0 : (b[j] - p[j]) / (b[0] - p[0]) * d, m1 = n === b ? 0 : (n[j] - a[j]) / (n[0] - a[0]) * d, s2 = s * s, s3 = s2 * s; w.push((2 * s3 - 3 * s2 + 1) * a[j] + (s3 - 2 * s2 + s) * m0 + (3 * s2 - 2 * s3) * b[j] + (s3 - s2) * m1); } return w;
   }
   function zrodlo(zi) { return function () { zi = zi + 0x6D2B79F5 | 0; var t = Math.imul(zi ^ zi >>> 15, 1 | zi); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function ziarno(m) { for (var h = 7, i = 0; i < m.id.length; i++) h = h * 31 + m.id.charCodeAt(i) | 0; return h; } // ta sama budowla ma zawsze ten sam układ
-  var spis = [], buduj = null, PLIKI = []; // PLIKI: nazwy plików z js/cz/, które wczytuje telewizor
+  var spis = [], buduj = null, PLIKI = ['klasztor', 'mury', 'stadion', 'ratusz', 'jakub', 'aleje', 'zamek', 'zuzel', 'katedra', 'zapalki', 'huta']; // PLIKI: nazwy plików z js/cz/, które wczytuje telewizor
   /* Budowla zgłasza się sama. Jeżeli plan miasta już stoi, od razu wchodzi do niego. Błąd w jednej nie zatrzymuje gry. */
   function wykonaj(m, f) { try { f(m); } catch (e) { console.error('Częstochowa, ' + m.id + ':', e); } }
   function dodaj(m) { spis.push(m); if (buduj) wykonaj(m, buduj); return m; }

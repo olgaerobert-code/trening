@@ -28,9 +28,12 @@
   var telefon = Math.min(screen.width, screen.height) < 600 && matchMedia('(pointer: coarse)').matches && !/TV|Tizen|Web0S|WebOS|BRAVIA|AFT/i.test(navigator.userAgent);
   var pilot = k || (!/[?&]tv\b/.test(q) && (telefon || /[?&]pilot\b/.test(q)));
   // Telefon nie pobiera silnika 3D, tylko pada.
-  var pliki = pilot ? ['js/pilot.js'] : Czestochowa.pliki.concat(['vendor/three.min.js', 'vendor/qrcode.js', 'js/dzwiek.js', 'js/swiat.js', 'js/rywale.js', 'js/misje.js', 'js/modele.js', 'js/miasto3d.js', 'js/scena3d.js', 'js/gra.js', 'js/tv.js']), n = 0;
+  var pliki = pilot ? ['js/dzwonek.js', 'js/pilot.js'] : Czestochowa.pliki.concat(['vendor/three.min.js', 'vendor/qrcode.js', 'js/dzwiek.js', 'js/swiat.js', 'js/rywale.js', 'js/misje.js', 'js/rozmowy.js', 'js/modele.js', 'js/miasto3d.js', 'js/scena3d.js', 'js/gra.js', 'js/tv.js']), n = 0;
   (function dalej() {
-    if (n === pliki.length) { if (pilot) Pilot.uruchom(k ? k.toUpperCase() : ''); else TV.uruchom(); return; }
+    if (n === pliki.length) {
+      if (pilot ? !(window.Pilot && window.Dzwonek) : !(window.TV && window.Gra && window.THREE)) { document.body.style.cssText = 'padding:8%;font-size:36px;line-height:1.4;background:#14121c;color:#f6f1e7'; document.body.textContent = pilot ? 'Ten telefon ma za starą przeglądarkę. Spróbuj na innym telefonie albo zaktualizuj przeglądarkę.' : 'Ten telewizor ma za starą przeglądarkę. Otwórz grę na laptopie i podłącz go kablem do telewizora.'; return; }
+      if (pilot) Pilot.uruchom(k ? k.toUpperCase() : ''); else TV.uruchom(); return;
+    }
     var s = document.createElement('script'); s.src = pliki[n++] + V; s.onload = dalej; s.onerror = function () { document.body.textContent = 'Nie udało się pobrać gry. Odśwież stronę.'; }; document.body.appendChild(s);
   })();
 })();

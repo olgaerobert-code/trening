@@ -1,6 +1,7 @@
 /* Rozgrywka bez obrazu. Boty grają rundę rywalizacji (2–10 osób) i przechodzą całą fabułę.
    node narzedzia/test-swiat.mjs            wszystko naraz (kilka minut)
    node narzedzia/test-swiat.mjs rywal 4 | misja zupa | bron x   pojedynczy przypadek
+   PONOW=1 node narzedzia/test-swiat.mjs misja bank   na każdym etapie bot raz ginie i prosi o „jeszcze raz”
    node narzedzia/test-swiat.mjs rywale 3   jeden człowiek (gra za niego bot) i 1–3 rywali z komputera (js/rywale.js);
                                             JA=0: człowiek stoi, SEK=300: długość rundy w sekundach, HZ=30: rzadsze kroki, dwa razy szybciej */
 import { createRequire } from 'module'; import { spawn } from 'child_process'; import { fileURLToPath } from 'url';
@@ -61,9 +62,13 @@ if (co === 'bron') { // każda broń: trafia rywala, przechodnia i auto, zużywa
   if (aut.some(n => n < 1) || aut.reduce((a, b) => a + b, 0) < ILE * min * 0.3) zle.push('rywale prawie nie sprzedają aut'); if (L.some(s => s.razem > SEK * 0.1)) zle.push('rywal stoi zakleszczony'); if (bud > 10) zle.push('auta w budynkach');
   if (odSiebie > 3 + min * 1.5) zle.push('rywale nie dają człowiekowi spokoju'); if (naj > Math.max(ja.kasa, SEK * 2) * 2 + 1200) zle.push('rywale uciekli z kasą'); if (naj < Math.min(ja.kasa, 6000) * 0.2 || naj < SEK) zle.push('rywale zostali daleko w tyle'); if (min > 5 && !L.some(s => s.imp)) zle.push('rywale nie biorą udziału w wydarzeniach'); if (zle.length) throw Error(zle.join('; '));
 } else {
-  const L = M.lista(), nr = L.findIndex(m => m.id === arg), W = S.nowy({ tryb: 'fabula', gracze: [{ pid: 'p0', nick: 'Bot', postac: 'x', fory: true }] }), mi = M.start(W, L.filter((m, i) => i < nr || L[nr].po.includes(m.id)).map(m => m.id).filter(x => x !== arg)), g = W.gracze[0]; g.bot = true; let proby = 0, pow = [], kon = false, ost = '', kroki = [];
+  const L = M.lista(), nr = L.findIndex(m => m.id === arg), W = S.nowy({ tryb: 'fabula', gracze: [{ pid: 'p0', nick: 'Bot', postac: 'x', fory: true }] }), mi = M.start(W, L.filter((m, i) => i < nr || L[nr].po.includes(m.id)).map(m => m.id).filter(x => x !== arg)), g = W.gracze[0]; g.bot = true; let proby = 0, pow = [], kon = false, ost = '', kroki = [], padl = {}, wrocil = 0, etap = -1, etT = 0;
   if (!mi.dostepne().some(m => m.id === arg)) throw Error('misja niedostępna: ' + arg);
   for (let i = 0; i < 60 * 60 * 14 && !kon; i++) {
+    if (process.env.PONOW) { // celowa porażka na początku każdego etapu i powrót do punktu zapisu
+      const nr = mi.S.nr, p = mi.S.punkt; if (nr !== etap) { etap = nr; etT = W.t; } if (mi.wTrakcie() && !W.scenka && p && p.nr === nr && !padl[nr] && W.t - etT > 1.2) { padl[nr] = 1; g.nietyk = 0; g.pancerz = 0; W.rana(g, 1e4); }
+      if (!mi.wTrakcie() && W.ponow && wrocil < 40) { const q = W.ponow.punkt; mi.ponow(); W.krok(1 / 60); wrocil++; if (!mi.wTrakcie() || mi.S.nr !== q.nr && mi.S.nr !== q.nr + 1) throw Error(`„jeszcze raz” nie wraca do etapu ${q.nr}: ${mi.S.nr}`); if (g.stan !== 'ok' || g.gw > 4 || Math.hypot(g.x - q.gr[0].x, g.y - q.gr[0].y) > 160) throw Error('zły punkt powrotu: ' + [g.stan, g.gw, g.x | 0, g.y | 0, q.gr[0].x | 0, q.gr[0].y | 0]); if (q.auto && !(mi.S.auta.a && mi.S.auta.a.typ === q.auto.typ)) throw Error('po powrocie nie ma auta misji'); }
+    }
     if (!mi.wTrakcie() && i % 60 === 0) { if (++proby > 14) break; g.stan = 'ok'; g.hp = 100; W.czysty(g); const p = M.miejsce(L[nr].kto); if (g.auto) W.wysadz(g); if (g.b) g.b.ok = 0; g.x = p.x; g.y = p.y; g.z = 0; mi.rusz(arg); }
     if (W.scenka) mi.pomin(); g.hp = Math.min(100, g.hp + 0.12); if (W.t - g.rana > 30) g.gw && W.gracze.length; // bot nie jest mistrzem uników, więc szybciej zdrowieje
     if (i % 5 === 0 && !W.scenka) {
@@ -84,5 +89,5 @@ if (co === 'bron') { // każda broń: trafia rywala, przechodnia i auto, zużywa
     if (process.env.SLAD && i % (process.env.CO || 300) === 0) { const c = mi.cel(g); if (i > 60 * +process.env.SLAD) process.exit(); console.log(W.t.toFixed(0), g.stan, g.auto ? g.auto.typ + ' ' + Math.round(W.jazda(g.auto)) + ' hp' + Math.round(g.auto.hp) : 'pieszo', Math.round(g.x), Math.round(g.y), 'k', g.k.map(v => v.toFixed(1)).join(), 'cel', c && [c.t, Math.round(c.x), Math.round(c.y)].join(' '), 'przy', g.przy && g.przy.typ, (mi.hud() || {}).txt, 'scena', !!W.scenka, 'zbiry', W.ludzie.filter(l => l.rola === 'zbir' && Math.hypot(l.x - g.x, l.y - g.y) < 330).map(l => l.stan + l.hp).join(), 'woz', mi.S.auta.a && [mi.S.auta.a.wrak, mi.S.auta.a.pali, Math.round(mi.S.auta.a.x), Math.round(mi.S.auta.a.y)].join('/'), 'ryw', (mi.S.ryw || []).map(c => [c.ai && c.ai.typ, c.ai && c.ai.k, Math.round(c.hp), Math.round(c.x), Math.round(c.y)].join('/')).join(' '), 'wn', JSON.stringify(mi.S.wn)); }
     W.krok(1 / 60); for (const z of W.zd) if (z.co === 'misja') { if (z.stan === 'ok') kon = true; if (z.stan === 'zle') { if (process.env.SLAD) console.log('PORAŻKA', z.czemu); pow.push(z.czemu + ' @ ' + ost); } } W.zd.length = 0; if (!Number.isFinite(g.x + g.y + g.kasa)) throw Error('NaN');
   }
-  console.log(`${kon ? 'zaliczona' : 'NIE PRZESZŁA'} po ${Math.round(W.t)} s, próby ${proby}, kroki: ${kroki.length}` + (kon ? '' : '\n' + pow.slice(-6).join(' | ') + '\nostatni krok: ' + ost)); if (!kon) process.exit(1);
+  console.log(`${kon ? 'zaliczona' : 'NIE PRZESZŁA'} po ${Math.round(W.t)} s, próby ${proby}, kroki: ${kroki.length}${process.env.PONOW ? ', powrotów do punktu zapisu: ' + wrocil : ''}` + (kon ? '' : '\n' + pow.slice(-6).join(' | ') + '\nostatni krok: ' + ost)); if (!kon) process.exit(1);
 }

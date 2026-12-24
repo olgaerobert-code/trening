@@ -17,9 +17,17 @@ var Postacie = (function () {
     marian: { n: 'Marian', o: 'majster od wszystkiego', k: '#f07a1a', s: '#2b4a6b', c: '#d8946c', w: '#5a3a22', f: 'kask', cz: '#f5c21a', sz: 1.12, t: '#8fb8d8', br: 'broda' },
     lena: { n: 'Lena', o: 'była w drifcie', k: '#e8e4da', s: '#c8372a', c: '#c98a5e', w: '#241a2a', f: 'kok', sz: 0.92, t: '#1c7f86', kol: 1 }
   };
+  /* osoby z fabuły: tylko portret, gdy dzwonią (gracz ich nie wybiera); barwy jak ich modele w misje.js */
+  var F = {
+    halina: { n: 'Babcia Halina', k: '#e58ab8', s: '#6a4a7a', c: '#f0c8aa', w: '#dedee6', f: 'kok', sz: 1.12, t: '#1fb5a8', ok: 1, kol: 1 },
+    zdzich: { n: 'Zdzich', k: '#e0701a', s: '#2c4a6e', c: '#d99a70', w: '#5a3a22', f: 'czapka', cz: '#2c4a6e', sz: 1.15, t: '#f5c21a', br: 'broda' },
+    mietek: { n: 'Wujek Mietek', k: '#f4f1ea', s: '#3a3d46', c: '#e0a27a', w: '#3a2a20', f: 'czapka', cz: '#c8372a', sz: 1.25, t: '#6fa84a', br: 'wasy' },
+    siwy: { n: 'Siwy z Radia', k: '#2a6f8f', s: '#1c1d22', c: '#e8b48c', w: '#c9ccd4', f: 'dlugie', sz: 0.98, t: '#5b2d8a', br: 'broda', ok: 1 },
+    prezes: { n: 'Prezes Krzywy', k: '#23242e', s: '#23242e', c: '#e2a783', w: '#3a2a20', f: 'lysy', sz: 1.22, t: '#d9d5cb', br: 'wasy' }
+  };
   /* ubrania ze sklepu: [koszula, spodnie, nazwa] */
   var STROJE = [null, ['#1f2430', '#1f2430', 'Garnitur prezesa'], ['#ff7a1a', '#3a4a5a', 'Kamizelka drogowca'], ['#c8372a', '#c8372a', 'Dres z bazaru'], ['#f4f1ea', '#f4f1ea', 'Strój kucharza'], ['#4a5a3d', '#5a5238', 'Moro'], ['#8fd0e8', '#8fd0e8', 'Szlafrok'], ['#17a08a', '#e8dcc0', 'Koszula hawajska']];
-  function daj(id) { return P[id] || P.seba; }
+  function daj(id) { return P[id] || F[id] || P.seba; }
   function cien(h, m) { var v = parseInt(h.slice(1), 16), f = function (q) { return Math.max(0, Math.min(255, Math.round(m > 0 ? q + (255 - q) * m : q * (1 + m)))); }; return 'rgb(' + f(v >> 16) + ',' + f(v >> 8 & 255) + ',' + f(v & 255) + ')'; }
   function d(p, f, o) { return '<path d="' + p + '" fill="' + f + '"' + (o || '') + '/>'; }
   function lin(p, w, k) { return '<path d="' + p + '" fill="none" stroke="' + (k || K) + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>'; }

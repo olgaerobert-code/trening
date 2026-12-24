@@ -29,7 +29,7 @@ var Rywale = (function () {
   function start(W, o) {
     var lito = {}, R = { gumka: 0, lud: {} }, KLASY = [1.04, 0.84, 0.62], od = Math.floor(los(0, 3)); // lito: do kiedy dać komuś spokój; lud: gdzie człowiek był i czym jechał
     o.lista.forEach(function (q, i) {
-      var g = W.dodaj({ pid: 'komp' + i, nick: q.nick, postac: q.postac, kasa: q.kasa || 0, st: q.st || {}, stroj: q.stroj || 0, komp: { odw: los(0.25, 1), klasa: (o.lista.length > 1 ? KLASY[(i + od) % 3] : los(0.88, 1.08)) * los(0.92, 1.08), zapal: 1, wr: '', wrDo: 0, spok: W.t + los(35, 60), plan: 0, odp: W.t + los(0, 2.5), k: 0, tr: null, trT: 0, stoi: 0, cof: 0, razy: 0, ser: 0, bok: 1, om: 0, strach: 0, bylT: 0, hpA: 0, zlyT: -99, spokW: 0, trab: 0, prob: 0, nie: [], sklepT: W.t + los(40, 90) } });
+      var g = W.dodaj(Object.assign({}, q.slad, { pid: 'komp' + i, nick: q.nick, postac: q.postac, kasa: q.kasa || 0, st: q.st || {}, stroj: q.stroj || q.slad && q.slad.stroj || 0, komp: { odw: los(0.25, 1), klasa: (o.lista.length > 1 ? KLASY[(i + od) % 3] : los(0.88, 1.08)) * los(0.92, 1.08), zapal: 1, wr: '', wrDo: 0, spok: W.t + los(35, 60), plan: 0, odp: W.t + los(0, 2.5), k: 0, tr: null, trT: 0, stoi: 0, cof: 0, razy: 0, ser: 0, bok: 1, om: 0, strach: 0, bylT: 0, hpA: 0, zlyT: -99, spokW: 0, trab: 0, prob: 0, nie: [], sklepT: W.t + los(40, 90) } }));
       g.bezZlec = 1; g.bot = false;
     });
     W.naKrok = function (dt) { gumka(); W.gracze.forEach(function (g) { if (g.komp) zyj(g, g.komp, dt); }); };
