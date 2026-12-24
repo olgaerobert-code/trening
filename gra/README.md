@@ -21,7 +21,8 @@ Program wypisze adres, który trzeba otworzyć na telewizorze.
 - **Fabuła:** 15 misji dla babci Haliny i spółki, wszyscy grają razem. Gra zapisuje się na
   telewizorze, w poczekalni jest „Gram dalej".
 - **Rywalizacja:** 5, 8 albo 12 minut, każdy na siebie, wygrywa największa kasa. Dochodzą
-  wydarzenia, a w ostatniej minucie wypłaty liczą się podwójnie.
+  wydarzenia, a w ostatniej minucie wypłaty liczą się podwójnie. Kto gra sam, dostaje trzech
+  rywali z komputera; gospodarz może ustawić na telefonie od 0 do 3, także przy większej ekipie.
 
 W obu: auta, motory, autobus, łódź i śmigłowiec, broń, sklepy, biznesy do kupienia, kursy
 taksówką, dostawczakiem, karetką i skuterem, cztery stacje radiowe, dzień i noc, deszcz,
@@ -44,6 +45,7 @@ w lakierni albo zmieniając ciuchy.
 
 - TV jest jedynym sędzią: trzyma cały świat. Telefon wysyła gałkę i przyciski.
 - `plan.js` układ miasta, `swiat.js` zasady (bez grafiki, działa w Node), `misje.js` fabuła,
+  `rywale.js` rywale z komputera,
   `miasto3d.js`, `modele.js`, `scena3d.js` obraz (three.js w `vendor/`), `gra.js` pętla,
   podział ekranu i napisy, `dzwiek.js` radio i efekty liczone na żywo, `tv.js` poczekalnia,
   `pilot.js` telefon.
@@ -57,6 +59,8 @@ w lakierni albo zmieniając ciuchy.
 
 ## Testy
 
-- `node narzedzia/test-swiat.mjs`: boty grają rywalizację i przechodzą wszystkie misje.
+- `node narzedzia/test-swiat.mjs`: boty grają rywalizację i przechodzą wszystkie misje;
+  z dopiskiem `rywale` człowiek-bot gra z rywalami z komputera.
 - `node narzedzia/test-tv.mjs <scenariusz>`: przeglądarka z telewizorem i telefonami.
-  Scenariusze: `gra`, `sklep`, `powrot`, `ekipa`, `telefon`, `zla-siec`. Wymaga Playwright.
+  Scenariusze: `gra`, `sklep`, `powrot`, `ekipa`, `telefon`, `zla-siec`, `bron`, `misje`, `rywale`.
+  Wymaga Playwright.

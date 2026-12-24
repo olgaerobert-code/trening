@@ -41,7 +41,7 @@ http.on('upgrade', (q, g) => {
   g.poslij = o => ramka(1, Buffer.from(JSON.stringify(o)));
   const wyjdz = t => { moje.delete(t); const s = kanaly.get(t); if (s) { s.delete(g); if (!s.size) kanaly.delete(t); } };
   const naTekst = txt => {
-    let m; try { m = JSON.parse(txt); } catch { return; }
+    let m; try { m = JSON.parse(txt); } catch { return; } if (!m || typeof m !== 'object') return;
     const odp = () => g.poslij({ topic: m.topic, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: m.ref });
     if (m.event === 'heartbeat') odp();
     else if (m.event === 'phx_join') { if (!kanaly.has(m.topic)) kanaly.set(m.topic, new Set()); kanaly.get(m.topic).add(g); moje.add(m.topic); odp(); }

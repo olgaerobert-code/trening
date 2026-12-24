@@ -1,10 +1,12 @@
 /* Rozgrywka bez obrazu. Boty grają rundę rywalizacji (2–10 osób) i przechodzą całą fabułę.
-   node narzedzia/test-swiat.mjs            wszystko naraz (ok. minuty)
-   node narzedzia/test-swiat.mjs rywal 4 | misja zupa | bron x   pojedynczy przypadek */
+   node narzedzia/test-swiat.mjs            wszystko naraz (kilka minut)
+   node narzedzia/test-swiat.mjs rywal 4 | misja zupa | bron x   pojedynczy przypadek
+   node narzedzia/test-swiat.mjs rywale 3   jeden człowiek (gra za niego bot) i 1–3 rywali z komputera (js/rywale.js);
+                                            JA=0: człowiek stoi, SEK=300: długość rundy w sekundach, HZ=30: rzadsze kroki, dwa razy szybciej */
 import { createRequire } from 'module'; import { spawn } from 'child_process'; import { fileURLToPath } from 'url';
 const req = createRequire(import.meta.url), P = globalThis.Plan = req('../js/plan.js'), S = globalThis.Swiat = req('../js/swiat.js'), M = req('../js/misje.js'), [co, arg] = process.argv.slice(2), los = (a, b) => a + Math.random() * (b - a);
 if (!co) {
-  const zad = [['bron', 'wszystkie']].concat([2, 4, 7, 10].map(n => ['rywal', n])).concat(M.lista().map(m => ['misja', m.id])); let zle = 0, i = 0;
+  const zad = [['bron', 'wszystkie']].concat([2, 4, 7, 10].map(n => ['rywal', n])).concat([['rywale', 3]]).concat(M.lista().map(m => ['misja', m.id])); let zle = 0, i = 0;
   await Promise.all(Array.from({ length: 4 }, async () => { while (i < zad.length) { const z = zad[i++]; await new Promise(ok => { const p = spawn(process.execPath, [fileURLToPath(import.meta.url), ...z.map(String)]); let t = ''; p.stdout.on('data', d => t += d); p.stderr.on('data', d => t += d); p.on('close', k => { if (k) zle++; console.log((k ? 'ŹLE ' : 'ok  ') + z.join(' ') + '  ' + t.trim().split('\n').slice(-(k ? 6 : 1)).join('\n')); ok(); }); }); } }));
   process.exit(zle ? 1 : 0);
 }
@@ -39,6 +41,25 @@ if (co === 'bron') { // każda broń: trafia rywala, przechodnia i auto, zużywa
     if (i % 30 === 0) { mx = Math.max(mx, W.auta.length); for (const c of W.auta) { if (!Number.isFinite(c.x + c.y + c.a + c.vx + c.z + c.hp)) throw Error('NaN w aucie ' + c.typ); if (!c.T.lata && P.wBudynku(c.x, c.y, -8, c.z)) bud++; } for (const g of W.gracze) if (!Number.isFinite(g.x + g.y + g.kasa + g.z)) throw Error('NaN u gracza'); }
   }
   const kasa = W.gracze.reduce((a, g) => a + g.kasa, 0); if (bud > 20) throw Error('auta w budynkach: ' + bud); if (kasa < 300 * N * 0.5) throw Error('za mało kasy: ' + kasa); if (!(ile.bum > 0 && ile.stuk > 50 && ile.gwiazdka > 0)) throw Error('nudno: ' + JSON.stringify(ile)); console.log(`krok ${((performance.now() - t0) / SEK / 60).toFixed(2)} ms, aut do ${mx}, kasa ${Math.round(kasa)}, wydarzenia ${[...im].join(' ')}, bum ${ile.bum}, gwiazdki ${ile.gwiazdka}, szpital ${ile.nokaut || 0}, mandaty ${ile.mandat || 0}`);
+} else if (co === 'rywale') { // jeden człowiek (tu: bot) i rywale z komputera
+  const RY = req('../js/rywale.js'), ILE = +arg || 3, SEK = +(process.env.SEK || 480), HZ = +(process.env.HZ || 60), stoi = process.env.JA === '0', W = S.nowy({ gracze: [{ pid: 'p0', nick: 'Ja', postac: 'x' }] }), ja = W.gracze[0];
+  RY.start(W, { lista: ['Seba', 'Grażka', 'Mirek'].slice(0, ILE).map(n => ({ nick: n, postac: 'x' })) }); const R = W.gracze.filter(g => g.komp), hist = [], t0 = performance.now(); let bud = 0, mnie = 0, bojki = 0, odSiebie = 0;
+  const L = R.map(g => ({ g, x: g.x, y: g.y, t: 0, max: 0, razem: 0, wr: '', imp: 0 }));
+  for (let i = 0; i < SEK * HZ; i++) {
+    W.zostalo = SEK - i / HZ; if (!stoi && i % Math.round(HZ / 10) === 0) { const g = ja; let c = g.cel; if (!g.auto && !(c && Math.hypot(c.x - g.x, c.y - g.y) < 150)) { const n = W.auta.filter(c => !c.wrak && !c.tonie && !c.kto && !c.T.woda && !c.T.lata).sort((a, b) => Math.hypot(a.x - g.x, a.y - g.y) - Math.hypot(b.x - g.x, b.y - g.y))[0]; if (n) { c = { x: n.x, y: n.y, ruch: 1 }; if (Math.hypot(n.x - g.x, n.y - g.y) < 60) W.akcja(g); } } mysl(W, g, c); }
+    W.krok(1 / HZ); mnie += W.zd.filter(z => z.co === 'trafiony' && z.pid === 'p0').length; W.zd.length = 0; const im = W.impreza;
+    for (const s of L) { // bójki ze mną: wszystkie i te, których nie zacząłem ani nie sprowokowałem wydarzeniem
+      const { g } = s, b = g.komp; if (b.wr && b.wr !== s.wr) { bojki++; if (b.wr === 'p0' && !(g.bil === 'p0' && W.t - g.bilT < 2) && !(g.auto && g.auto.bil === 'p0' && W.t - g.auto.bilT < 2) && !(im && (im.kto === 'p0' || im.kogo === 'p0'))) odSiebie++; } s.wr = b.wr;
+      if (im && im !== s.im && (im.pkt[g.pid] > 0 || im.kto === g.pid || /walizka|skok|deszcz|konwoj/.test(im.typ) && Math.hypot(im.x - g.x, im.y - g.y) < 130)) { s.im = im; s.imp++; }
+    }
+    if (i % (HZ / 2) === 0) for (const s of L) { const { g } = s; if (!Number.isFinite(g.x + g.y + g.kasa + g.z)) throw Error('NaN u ' + g.nick); if (Math.hypot(s.x - g.x, s.y - g.y) > 60 || g.stan !== 'ok' || W.t < g.komp.odp) { s.x = g.x; s.y = g.y; s.t = W.t; } s.max = Math.max(s.max, W.t - s.t); if (W.t - s.t > 12) s.razem += 0.5; if (g.auto && P.wBudynku(g.x, g.y, -8, g.z)) bud++; }
+    if ((i + 1) % (60 * HZ) === 0) hist.push(W.gracze.map(g => Math.round(g.kasa)).join('/'));
+  }
+  const op = g => `${g.nick} ${Math.round(g.kasa)} zł [aut ${g.st.sprzedane || 0}, szpital ${g.st.szpital || 0}, mandaty ${g.st.mandaty || 0}, nokauty ${g.st.nokauty || 0}, biznesy ${g.st.biznesy || 0}]`, naj = Math.max(...R.map(g => g.kasa)), aut = R.map(g => g.st.sprzedane || 0), min = SEK / 60, zle = [];
+  console.log(`krok ${((performance.now() - t0) / SEK / HZ).toFixed(3)} ms; co minutę ${hist.join(' ')}\n${op(ja)}\n` + L.map(s => op(s.g) + ` zakleszczony ${s.razem} s, najdłużej ${Math.round(s.max)} s, wydarzenia ${s.imp}`).join('\n') + `\nbójek ${bojki}, zaczepek z własnej woli ${odSiebie}, trafień we mnie ${mnie}; najlepszy rywal do mnie ${(naj / Math.max(1, ja.kasa)).toFixed(2)}`);
+  // progi łapią zepsucie, a nie pecha: zwykłe wartości są od nich kilka razy dalej
+  if (aut.some(n => n < 1) || aut.reduce((a, b) => a + b, 0) < ILE * min * 0.3) zle.push('rywale prawie nie sprzedają aut'); if (L.some(s => s.razem > SEK * 0.1)) zle.push('rywal stoi zakleszczony'); if (bud > 10) zle.push('auta w budynkach');
+  if (odSiebie > 3 + min * 1.5) zle.push('rywale nie dają człowiekowi spokoju'); if (naj > Math.max(ja.kasa, SEK * 2) * 2 + 1200) zle.push('rywale uciekli z kasą'); if (naj < Math.min(ja.kasa, 6000) * 0.2 || naj < SEK) zle.push('rywale zostali daleko w tyle'); if (min > 5 && !L.some(s => s.imp)) zle.push('rywale nie biorą udziału w wydarzeniach'); if (zle.length) throw Error(zle.join('; '));
 } else {
   const L = M.lista(), nr = L.findIndex(m => m.id === arg), W = S.nowy({ tryb: 'fabula', gracze: [{ pid: 'p0', nick: 'Bot', postac: 'x', fory: true }] }), mi = M.start(W, L.filter((m, i) => i < nr || L[nr].po.includes(m.id)).map(m => m.id).filter(x => x !== arg)), g = W.gracze[0]; g.bot = true; let proby = 0, pow = [], kon = false, ost = '', kroki = [];
   if (!mi.dostepne().some(m => m.id === arg)) throw Error('misja niedostępna: ' + arg);
