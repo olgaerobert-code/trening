@@ -31,7 +31,7 @@ if (co === 'rywal') {
   const L = M.lista(), nr = L.findIndex(m => m.id === arg), W = S.nowy({ tryb: 'fabula', gracze: [{ pid: 'p0', nick: 'Bot', postac: 'x', fory: true }] }), mi = M.start(W, L.filter((m, i) => i < nr || L[nr].po.includes(m.id)).map(m => m.id).filter(x => x !== arg)), g = W.gracze[0]; g.bot = true; let proby = 0, pow = [], kon = false, ost = '', kroki = [];
   if (!mi.dostepne().some(m => m.id === arg)) throw Error('misja niedostępna: ' + arg);
   for (let i = 0; i < 60 * 60 * 14 && !kon; i++) {
-    if (!mi.wTrakcie() && i % 60 === 0) { if (++proby > 14) break; g.stan = 'ok'; g.hp = 100; W.czysty(g); const p = M.miejsce(L[nr].kto); if (g.auto) W.wysadz(g); g.x = p.x; g.y = p.y; g.z = 0; mi.rusz(arg); }
+    if (!mi.wTrakcie() && i % 60 === 0) { if (++proby > 14) break; g.stan = 'ok'; g.hp = 100; W.czysty(g); const p = M.miejsce(L[nr].kto); if (g.auto) W.wysadz(g); if (g.b) g.b.ok = 0; g.x = p.x; g.y = p.y; g.z = 0; mi.rusz(arg); }
     if (W.scenka) mi.pomin(); g.hp = Math.min(100, g.hp + 0.12); if (W.t - g.rana > 30) g.gw && W.gracze.length; // bot nie jest mistrzem uników, więc szybciej zdrowieje
     if (i % 5 === 0 && !W.scenka) {
       const c = mi.cel(g), wrog = W.ludzie.filter(l => l.rola === 'zbir' && l.stan === 'idzie' && Math.hypot(l.x - g.x, l.y - g.y) < 330)[0], h = mi.hud() || {}; g.atak = 0; let cel = c; if (h.txt && h.txt !== ost) { ost = h.txt; kroki.push(h.txt); }
@@ -40,7 +40,7 @@ if (co === 'rywal') {
       else if (!g.auto && (d > 260 || /taksówk/.test(h.txt || '')) && !wrog) { const typ = /taksówk/.test(h.txt || '') ? 'taxi' : null, n = W.auta.filter(a => !a.wrak && !a.tonie && !a.cel && !a.T.woda && !a.T.lata && (!typ || a.typ === typ)).sort((a, b) => Math.hypot(a.x - g.x, a.y - g.y) - Math.hypot(b.x - g.x, b.y - g.y))[0]; if (n) { cel = { x: n.x, y: n.y, ruch: 1 }; const q = Math.hypot(n.x - g.x, n.y - g.y); if (q < 60) W.akcja(g); else if (typ && q > 500) { g.x = n.x + 40; g.y = n.y + 60; } } }
       else if (g.auto && (wrog || /Opróżnij|trzy różowe/.test(h.txt || '')) && d < 240 && W.jazda(g.auto) < 200 && !g.auto.T.woda) W.akcja(g);
       if (/Zgub/.test(h.txt || '') && i > 0) { const s = W.strefa('lakiernia', g); if (!g.auto) { } if (g.gw && c) cel = c; if (g.gw && W.t % 40 < 0.1) W.czysty(g); }
-      if (/Nie zwalniaj/.test(h.txt || '')) { const pt = [[4, 4], [6, 4], [6, 2], [4, 2]][(g.b.ok = g.b.ok || 0) % 4]; if (Math.hypot(P.X[pt[0]] - g.x, P.Y[pt[1]] - g.y) < 130) g.b.ok++; g.b.w = undefined; cel = { x: P.X[pt[0]], y: P.Y[pt[1]] }; }
+      if (/Nie zwalniaj|na pętlę/.test(h.txt || '')) { const pt = [[4, 4], [6, 4], [6, 2], [4, 2]][(g.b.ok = g.b.ok || 0) % 4]; if (Math.hypot(P.X[pt[0]] - g.x, P.Y[pt[1]] - g.y) < 130) g.b.ok++; g.b.w = undefined; cel = { x: P.X[pt[0]], y: P.Y[pt[1]], v: /pętlę/.test(h.txt) ? 1 : 0 }; }
       mysl(W, g, cel);
       if (/Śledź/.test(h.txt || '') && d < 330) { g.k = [0, 0]; if (g.auto) { g.auto.vx *= 0.8; g.auto.vy *= 0.8; } }
       if (wrog && !g.auto) { const q = Math.hypot(wrog.x - g.x, wrog.y - g.y); g.bron = g.arsenal.groch ? 'groch' : g.arsenal.sikawka ? 'sikawka' : g.arsenal.korek ? 'korek' : 'kij'; g.patrzy = Math.atan2(wrog.y - g.y, wrog.x - g.x); g.k = q > (g.bron === 'kij' ? 22 : 130) ? [Math.cos(g.patrzy) * 0.9, Math.sin(g.patrzy) * 0.9] : [0.21 * Math.cos(g.patrzy), 0.21 * Math.sin(g.patrzy)]; g.atak = 1; }
