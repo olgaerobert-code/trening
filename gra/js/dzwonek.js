@@ -26,6 +26,7 @@ var Dzwonek = (function () {
     monety: function (t, ile) { var n = ile < 100 ? 1 : ile < 500 ? 2 : 4, i; for (i = 0; i < n; i++) { var s = t + 0.16 + i * 0.085, f = [2960, 3520, 2640, 3950][i]; ton(f, s, 0.2, 0.045, { typ: 'sine' }); ton(f * 1.52, s, 0.11, 0.022, { typ: 'sine' }); szum(s, 0.012, 5200, 0.05); } },
     /* krótkofalówka: trzask, dwa piski i zniekształcone „przyjąłem” */
     radiowoz: function (t) { szum(t, 0.05, 2300, 0.26); ton(1180, t + 0.06, 0.07, 0.07, { typ: 'square', trzyma: 1 }); ton(1480, t + 0.14, 0.07, 0.07, { typ: 'square', trzyma: 1 }); for (var i = 0; i < 5; i++) { szum(t + 0.26 + i * 0.075, 0.07, [900, 1500, 1150, 1900, 1000][i], 0.17, 3); ton([210, 250, 190, 230, 170][i], t + 0.26 + i * 0.075, 0.06, 0.035, { typ: 'sawtooth' }); } szum(t + 0.66, 0.16, 2600, 0.2); },
+    wrzask: function (t, n) { for (var i = 0; i < Math.min(16, n || 8); i++) { var f = 430 + Math.random() * 330, s = t + i * 0.12; ton(f, s, 0.105, 0.13, { typ: 'sawtooth', do: f * (Math.random() < 0.5 ? 0.72 : 1.25) }); szum(s, 0.06, 1800 + Math.random() * 900, 0.12, 2); } }, // głos Kasi z drugiego końca pokoju
     wolny: function (t) { ton(425, t, 0.9, 0.09, { typ: 'sine', trzyma: 1 }); }, // sygnał oczekiwania na odbiór
     zajety: function (t) { for (var i = 0; i < 3; i++) ton(425, t + i * 0.36, 0.18, 0.07, { typ: 'sine', trzyma: 1 }); }
   }, ost = {};
@@ -33,6 +34,7 @@ var Dzwonek = (function () {
 
   /* Własne melodyjki, dla każdego dzwoniącego inna. k: długość kroku w sekundach, ile: kroków w obiegu, n: [krok, numer MIDI, długość], b: przygrywka. */
   var MEL = {
+    kasia: { k: 0.085, ile: 24, typ: 'square', g: 0.17, n: [[0, 88, 1], [1, 93, 1], [2, 88, 1], [3, 93, 1], [4, 88, 1], [5, 93, 1], [6, 95, 2], [9, 88, 1], [10, 93, 1], [11, 88, 1], [12, 93, 1], [13, 88, 1], [14, 93, 1], [15, 96, 2], [18, 95, 1], [19, 96, 1], [20, 95, 1], [21, 96, 1], [22, 100, 2]], b: [[0, 57], [3, 57], [6, 64], [9, 57], [12, 57], [15, 65], [18, 64], [21, 64]] },
     halina: { k: 0.165, ile: 24, typ: 'triangle', g: 0.3, n: [[0, 79, 2], [2, 84, 2], [4, 88, 2], [6, 86, 2], [8, 83, 2], [10, 79, 2], [12, 81, 1], [13, 83, 1], [14, 84, 2], [16, 86, 2], [18, 88, 5]], b: [[0, 60], [2, 67], [4, 67], [6, 55], [8, 65], [10, 65], [12, 62], [14, 65], [16, 65], [18, 60], [20, 67]] },
     zdzich: { k: 0.11, ile: 25, typ: 'sawtooth', g: 0.17, n: [[0, 76, 2], [2, 76, 2], [4, 83, 2], [6, 81, 2], [8, 79, 2], [10, 81, 2], [12, 76, 2], [14, 76, 2], [16, 83, 2], [18, 81, 2], [20, 79, 2], [22, 74, 3]], b: [[0, 52], [4, 52], [8, 55], [12, 52], [16, 52], [20, 50]] },
     mietek: { k: 0.12, ile: 21, typ: 'square', g: 0.13, n: [[0, 86, 2], [2, 87, 1], [3, 90, 1], [4, 91, 2], [6, 90, 1], [7, 87, 1], [8, 86, 2], [10, 84, 1], [11, 86, 1], [12, 87, 1], [13, 86, 1], [14, 84, 1], [15, 82, 1], [16, 81, 4]], b: [[0, 62], [3, 62], [4, 69], [8, 62], [11, 62], [12, 67], [16, 69]] },
@@ -60,8 +62,8 @@ var Dzwonek = (function () {
       el.addEventListener('pointerdown', function (e) { e.preventDefault(); var b = e.target.closest('button'); if (!b || klawisz || Date.now() - pokazane < 350) return; klawisz = { p: e.pointerId, b: b }; b.classList.add('wc'); try { b.setPointerCapture(e.pointerId); } catch (z) {} });
       ['pointerup', 'pointercancel'].forEach(function (n) { el.addEventListener(n, function (e) { var k = klawisz, r; if (!k || k.p !== e.pointerId) return; klawisz = null; k.b.classList.remove('wc'); r = k.b.getBoundingClientRect(); if (n === 'pointerup' && e.clientX > r.left - 12 && e.clientX < r.right + 12 && e.clientY > r.top - 12 && e.clientY < r.bottom + 12) polecenie(k.b.getAttribute('data-t')); }); });
     }
-    klawisz = null; el.className = 'on tel' + stan; el.setAttribute('aria-label', (stan === 1 ? 'Dzwoni ' : 'Rozmowa: ') + p[2]);
-    el.innerHTML = '<i class="pl">' + Postacie.rysuj(p[1], stan === 2 ? 'radosc' : '') + '</i><p><b>' + Rdzen.esc(p[2]) + '</b><span>' + (stan === 1 ? 'dzwoni' : stan === 3 ? 'łączę' : '0:00') + '</span></p>' + (stan === 1 ? guz('odrzuc', ROZLACZ, 'Odrzuć') + guz('odbierz', ODBIERZ, 'Odbierz') : guz('rozlacz', ROZLACZ, 'Rozłącz'));
+    klawisz = null; el.className = 'on tel' + stan + (p[1] === 'kasia' ? ' krzyk' : ''); el.setAttribute('aria-label', (stan === 1 ? 'Dzwoni ' : 'Rozmowa: ') + p[2]);
+    el.innerHTML = '<i class="pl">' + Postacie.rysuj(p[1], stan === 2 ? 'radosc' : '') + '</i><p><b>' + Rdzen.esc(p[2]) + '</b><span>' + (stan === 1 ? p[1] === 'kasia' ? 'odbiera się samo' : 'dzwoni' : stan === 3 ? 'łączę' : '0:00') + '</span></p>' + (stan === 1 ? guz('odrzuc', ROZLACZ, 'Odrzuć') + (p[1] === 'kasia' ? '' : guz('odbierz', ODBIERZ, 'Odbierz')) : guz('rozlacz', ROZLACZ, 'Rozłącz'));
   }
   function schowaj() { cicho(); stan = 0; if (el) { el.className = ''; el.innerHTML = ''; } klawisz = null; }
   function polecenie(co) {
