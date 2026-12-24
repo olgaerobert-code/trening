@@ -57,7 +57,7 @@ var TV = (function () {
     var g = daj1(pid), nick = String(v.nick || '').replace(/\s+/g, ' ').trim().slice(0, 12), zaj = wszyscy().some(function (x) { return x.pid !== pid && x.postac === v.postac; });
     if (!nick || Postacie.lista.indexOf(v.postac) < 0 || zaj || (!g && gracze.length >= MAX)) { siec.nadaj(baza + '-' + pid, powitanie(g)); return; }
     if (g) { g.nick = nick; g.postac = v.postac; g.fory = !!v.fory; } else { g = { pid: pid, nick: nick, postac: v.postac, fory: !!v.fory, pkt: 0, ostatni: teraz(), widziane: {}, st: {} }; gracze.push(g); delete goscie[pid]; Dzwiek.graj('wejscie'); }
-    if (trwa) { if (g.ek) slij(g); else ekran(g, 'info', { tyt: 'Wchodzisz do gry', txt: 'Za chwilę dostaniesz pada.' }); zapisz(); } else poczekalnia();
+    if (trwa) { if (g.ek) slij(g); else ekran(g, 'info', { tyt: 'Wchodzisz do gry', txt: 'Za chwilę dostaniesz pada.' }); if (szef() && szef() !== g) slij(szef()); zapisz(); } else poczekalnia(); // gospodarz ma w menu listę graczy
   }
   function usun(g) { gracze = gracze.filter(function (x) { return x !== g; }); siec.wyjdz(kanal(g)); delete goscie[g.pid]; if (trwa) zapisz(); else poczekalnia(); if (trwa && !gracze.length) Gra.zakoncz('koniec'); g = trwa && szef(); if (g) slij(g); }
   function rozkaz(v) {
@@ -148,8 +148,8 @@ var TV = (function () {
   function skaluj() { document.documentElement.style.fontSize = Math.min(innerWidth / 80, innerHeight / 45) * ust.obraz / 100 + 'px'; }
   var ramkaT; function ramka() { var e = $('#ramka'); e.className = 'on'; clearTimeout(ramkaT); ramkaT = setTimeout(function () { e.className = ''; }, 9000); } // po zmianie rozmiaru widać brzeg obrazu
   /* Pierwsze OK, Enter albo kliknięcie włącza dźwięk i pełny ekran. Napis mówi, czego jeszcze brakuje; w grze zostaje tylko mały, o dźwięku. */
-  var pelnyJuz = /[?&]test\b/.test(location.search) ? 1 : 0;
-  function podpowiedz() { var d = ust.dzwiek && !document.body.classList.contains('dzwiek'), p = !pelnyJuz && !trwa && innerHeight < screen.height * 0.97; $('#audio').textContent = trwa ? 'Bez dźwięku: naciśnij OK albo Enter' : 'Naciśnij OK na pilocie albo Enter: ' + (d ? 'dźwięk i pełny ekran' : 'pełny ekran'); document.body.classList.toggle('podpowiedz', d || p); }
+  var pelnyJuz = /[?&]test\b/.test(location.search) ? 1 : 0, nieDa = 0; // nieDa: nieudane próby; po dwóch napis znika, bo ten telewizor pełnego ekranu nie umie
+  function podpowiedz() { var d = ust.dzwiek && !document.body.classList.contains('dzwiek'), e = document.documentElement, p = !pelnyJuz && nieDa < 2 && !trwa && !!(e.requestFullscreen || e.webkitRequestFullscreen) && innerHeight < screen.height * 0.97; $('#audio').textContent = trwa ? 'Bez dźwięku: naciśnij OK albo Enter' : 'Naciśnij OK na pilocie albo Enter: ' + (d && p ? 'dźwięk i pełny ekran' : d ? 'dźwięk' : 'pełny ekran'); document.body.classList.toggle('podpowiedz', d || p); }
   function pelny() { var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen, o; if (pelnyJuz || !f || document.fullscreenElement || document.webkitFullscreenElement) return; try { o = f.call(d); if (o && o.catch) o.catch(function () {}); } catch (e) {} }
   /* Bez blokady wygaszacza (zwykłe http w domu, telewizory sprzed 2022) pod obrazem gry leci niemy filmik w kolorze tła: przy filmie ekran zwykle nie gaśnie. */
   var filmik = null; function film() {
@@ -167,6 +167,7 @@ var TV = (function () {
     setInterval(function () { czuwajNad(); }, 1000); var stan = ''; setInterval(function () { var s = gracze.map(function (g) { return +jest(g); }).join('') + (szef() ? szef().pid : ''); if (!trwa && polaczony) { var stare = gracze.filter(function (g) { return teraz() - g.ostatni > 45000; }); if (stare.length) { stare.forEach(usun); return; } } if (s !== stan) { stan = s; if (trwa) { var h = szef(); if (h) slij(h); } else poczekalnia(); } }, 1500);
     function odblokuj(e) { if (e) pelny(); if (Dzwiek.start() || Dzwiek.gra()) poOdblokowaniu(); else setTimeout(function () { if (Dzwiek.gra()) poOdblokowaniu(); }, 300); nieGasnij(); }
     function poOdblokowaniu() { if (document.body.classList.contains('dzwiek')) return; document.body.classList.add('dzwiek'); podpowiedz(); if (!trwa) poczekalnia(); else if (szef()) slij(szef()); }
+    ['fullscreenerror', 'webkitfullscreenerror'].forEach(function (e) { document.addEventListener(e, function () { nieDa++; podpowiedz(); }); });
     ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (e) { document.addEventListener(e, function () { pelnyJuz = 1; podpowiedz(); }); }); addEventListener('resize', podpowiedz); // kto sam wyjdzie z pełnego ekranu, tego nie wciągamy z powrotem
     ['keydown', 'pointerdown', 'click'].forEach(function (e) { addEventListener(e, odblokuj); }); document.addEventListener('visibilitychange', function () { if (!document.hidden && Dzwiek.gra()) nieGasnij(); }); try { speechSynthesis.getVoices(); } catch (e) {} odblokuj();
     setInterval(function () { if (!trwa && Dzwiek.gra() && ust.dzwiek) { if (!Dzwiek.ktora()) Dzwiek.stacja(4); Dzwiek.radio(0.16, false); } }, 1000);

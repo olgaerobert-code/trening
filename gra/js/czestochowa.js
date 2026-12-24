@@ -36,13 +36,13 @@ var Czestochowa = (function () {
     { id: 'mury', x: 11560, y: 2450, foto: [10985, 2350, 250, 11470, 2910, 70, 58], fakt: 'W 1655 roku Szwedzi oblegali tę twierdzę, ale jej nie zdobyli i 27 grudnia odstąpili.' },
     { id: 'stadion', x: 9800, y: 1943, foto: [9560, 2190, 170, 9760, 1880, 10, 60], fakt: 'Raków wrócił tu wiosną 2021 roku, a dwa lata później został mistrzem Polski.' },
     { id: 'ratusz', x: 10050, y: 2890, foto: [9984, 2868, 36, 9992, 2560, 104, 60], fakt: 'Stanął w pół drogi między Starą i Nową Częstochową, które w 1826 roku połączono w jedno.' },
-    { id: 'jakub', x: 10050, y: 3245, foto: [10034, 3200, 56, 10050, 3400, 80, 66], fakt: 'Zbudowany w 1872 roku jako cerkiew. Katolickim kościołem jest od I wojny światowej.' },
-    { id: 'aleje', x: 9420, y: 2960, foto: [9190, 2960, 112, 11300, 2960, 140, 50], fakt: 'Wytyczył je Jan Bernhard w 1818 roku: prosto na wieżę Jasnej Góry.' },
+    { id: 'jakub', x: 10050, y: 3245, foto: [10034, 3200, 56, 10050, 3400, 80, 66], fakt: 'Zbudowany w latach 1870–1872 jako cerkiew. Dziś jest kościołem katolickim.' },
+    { id: 'aleje', x: 9420, y: 2960, foto: [9190, 2960, 112, 11300, 2960, 140, 50], fakt: 'Zaprojektował je Jan Bernhard, wytyczono w 1818 roku: prosto na wieżę Jasnej Góry.' },
     { id: 'zamek', x: 11016, y: 2076, foto: [10950, 2215, 80, 11440, 1840, 165, 62], fakt: 'Wieża jest u podstawy kwadratowa, wyżej okrągła, a na szczycie ośmioboczna i z cegły.' },
     { id: 'zuzel', x: 9730, y: 4132, foto: [9352, 3990, 92, 9700, 4085, 48, 64], fakt: 'Wieczorem tor oświetla 26 masztów ustawionych dookoła stadionu.' },
-    { id: 'katedra', x: 11080, y: 3985, foto: [10712, 3985, 44, 11300, 3985, 210, 62], fakt: 'Budowano ją od 1901 do 1927 roku na miejscu dawnego cmentarza.' },
-    { id: 'zapalki', x: 10550, y: 2240, foto: [10450, 2260, 60, 10560, 1900, 40, 55], fakt: 'W 1913 roku sfilmowano tu pożar. To jeden z najstarszych zachowanych polskich dokumentów.' },
-    { id: 'huta', x: 10556, y: 3930, foto: [10440, 4150, 150, 10560, 3930, 90, 60], fakt: 'Jej blachy poszły między innymi na most Świętokrzyski w Warszawie.' }
+    { id: 'katedra', x: 11080, y: 3985, foto: [10712, 3985, 44, 11300, 3985, 210, 62], fakt: 'Budowano ją do 1927 roku, a wieże i tak jeszcze długo czekały na ukończenie.' },
+    { id: 'zapalki', x: 10550, y: 2240, foto: [10450, 2260, 60, 10560, 1900, 40, 55], fakt: 'Pożar fabryki sfilmowano w 1913 roku. To jeden z najstarszych zachowanych polskich filmów.' },
+    { id: 'huta', x: 10556, y: 3930, foto: [10440, 4150, 150, 10560, 3930, 90, 60], fakt: 'Budowano ją w latach 1896–1902. Słynie z grubych blach, także okrętowych.' }
   ];
   function kartka(id) { for (var i = 0; i < KARTKI.length; i++) if (KARTKI[i].id === id) return KARTKI[i]; return null; }
   /* pierwszy wjazd: kamera płynie nad deptakiem Alej pod wieżę; u: 0…1, wynik jak pole foto */
@@ -60,7 +60,7 @@ var Czestochowa = (function () {
   function przyPlanie(f) { buduj = f; spis.forEach(function (m) { wykonaj(m, f); }); }
   /* kwartał doliny, w którym leży punkt (z chodnikiem i połową jezdni) */
   function rama(n) { var q = KW[n]; return { x: X[q[0]] + MARG, y: Y[q[1]] + MARG, x2: X[q[0] + q[2]] - MARG, y2: Y[q[1] + q[3]] - MARG }; }
-  return { D: D, X: X, Y: Y, UL: UL, KW: KW, SKALY: SKALY, WYSK: WYSK, MARG: MARG, zrodlo: zrodlo, ziarno: ziarno, spis: spis, dodaj: dodaj, przyPlanie: przyPlanie, wykonaj: wykonaj, KARTKI: KARTKI, kartka: kartka, przelot: przelot, LOT_ILE: LOT_ILE, pliki: PLIKI.map(function (p) { return 'js/cz/' + p + '.js'; }), rama: rama,
+  return { D: D, X: X, Y: Y, UL: UL, KW: KW, SKALY: SKALY, WYSK: WYSK, MARG: MARG, zrodlo: zrodlo, ziarno: ziarno, spis: spis, dodaj: dodaj, przyPlanie: przyPlanie, wykonaj: wykonaj, WIEZA: [11698, 2960, 955], KARTKI: KARTKI, kartka: kartka, przelot: przelot, LOT_ILE: LOT_ILE, pliki: PLIKI.map(function (p) { return 'js/cz/' + p + '.js'; }), rama: rama,
     kwartal: function (nazwa, k) { for (var i = 0, n = 0; i < KW.length; i++) if (KW[i][5] === nazwa && n++ === (k || 0)) return rama(i); return null; } };
 })();
 if (typeof module !== 'undefined') { globalThis.Czestochowa = module.exports = Czestochowa; }

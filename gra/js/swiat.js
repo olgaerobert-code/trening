@@ -454,7 +454,7 @@ var Swiat = (function () {
       W.graty.forEach(function (q) {
         var p; if (q.t === 'lawka') dwa(q, -0.3, -3.9, 3.9, 5.2, { br: 1 }); else if (q.t === 'krzeslo') m('siedzi', q.x, q.y, q.kr, 1.6, { q: q, sie: 4.6 });
         else if (q.t === 'przystanek') { dwa(q, -1.5, -7, 2.5, 6, { br: 1, dach: 1 }); p = przy(q, 9, 8); m('czeka', p[0], p[1], q.kr, 1, { q: q, br: 1, dach: 1 }); p = przy(q, 11, -8); m('czeka', p[0], p[1], q.kr, 0.7, { q: q, br: 1, dach: 1 }); }
-        else if (q.t === 'lezak') { p = przy(q, -8.3, 0); m('opala', p[0], p[1], kat(q.kr + PI), 0.8, { q: q }); }
+        else if (q.t === 'lezak') { p = przy(q, -8.3, 0); m('opala', p[0], p[1], kat(q.kr + PI), 2, { q: q }); }
         else if (q.t === 'kosz') { p = P.wjazd(q.x, q.y); var a = Math.atan2(p.y - q.y, p.x - q.x); m('zamiata', q.x + Math.cos(a) * 5 - Math.sin(a) * 17, q.y + Math.sin(a) * 5 + Math.cos(a) * 17, a + PI / 2, 0.35, { q: q }); }
       });
       P.budynki.forEach(function (b) {

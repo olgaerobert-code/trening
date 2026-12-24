@@ -160,7 +160,7 @@ var Gra = (function () {
   function zlaMisja(czemu) { duzy('Misja nieudana', czemu, 'zle', 5); el.classList.add('zlaM'); clearTimeout(zleT); var e = el; zleT = setTimeout(function () { e.classList.remove('zlaM'); }, 5000); } // przy kilku oknach napis o misji gasi napisy w oknach
   function porazki(dt) {
     var lu = ludzie(), wd = dt; lu.forEach(function (g) {
-      var p = g.pad, k = kadr(g), e; if (k && k.st.pad !== !!p) { k.st.pad = !!p; k.el.classList.toggle('wpadka', !!p); if (!p) ustaw(k, 'odpada', ''); } if (!p) return;
+      var p = g.pad, k = kadr(g), e; if (k && k.st.pad !== !!p) { k.st.pad = !!p; k.el.classList.toggle('wpadka', !!p); k.el.classList.toggle('juz', !!p && !!p.nap); if (!p) ustaw(k, 'odpada', ''); } if (!p) return; // juz: okna złożono na nowo w trakcie sceny (inna jakość, nowa osoba), napis nie wpada drugi raz
       e = padTrwa(g); if (lu.length < 2) { wd = dt * Math.max(0.34, 1 - e * 2.6); g.do -= dt - wd; }
       if (e > 0.5) { if (p.zle && lu.length > 1) {  if (!p.nap) zlaMisja(p.zle); } else if (k) ustaw(k, 'odpada', napisP(g)); p.nap = 1; }
       if (e > 0.7 && !p.bec) { p.bec = 1; Dzwiek.graj('wpadka', lu.length > 1 ? 0.7 : 1); trz(g, 7); wstrzas(g.pid, 3); }
