@@ -40,9 +40,10 @@ i wyłącza zimę na telefonie w poczekalni, o każdej porze roku.
 
 - Lewy kciuk: chodzenie i skręcanie. Prawy kciuk: kamera (przesuwanie po pustym polu).
 - Pieszo: atak, zmiana broni, skok, wsiadanie. W aucie: gaz, hamulec, ręczny, klakson, radio.
-- Pasażer: do auta, które prowadzi inny człowiek, wsiada się jako pasażer (auto do 3, autobus do 5, motor i traktor 1). Rozgląda się i strzela z okna, a gdy kierowca zniknie, przejmuje kierownicę. W świecie ma `g.auto` tak jak kierowca, tylko `g.auto.kto` to ktoś inny (`W.pasazer(g)`), a siedzi w `auto.pas`.
   Kciuk można przesuwać między gazem, hamulcem i ręcznym bez odrywania. Powyżej 60 km/h
   „Wysiądź" trzeba chwilę przytrzymać.
+- Pasażer: do auta, które prowadzi inny człowiek, wsiada się jako pasażer (auto do 3, autobus do 5,
+  motor i traktor 1). Rozgląda się i strzela z okna, a gdy kierowca zniknie, przejmuje kierownicę.
 - Mapa w rogu się powiększa. Dotknięcie stawia znacznik, telewizor prowadzi do niego trasą, także
   w misji. Znacznik znika na miejscu albo po drugim dotknięciu.
 - Gdy gra jedna osoba, otwarta mapa, menu albo sklep na telefonie zatrzymuje świat. Przy kilku
@@ -81,6 +82,8 @@ i wyłącza zimę na telefonie w poczekalni, o każdej porze roku.
   na budowlę w `cz/`. Wjazd do doliny odkrywa ją na mapie.
 - `?obraz=1` do `?obraz=6` w adresie ustawia na stałe jakość obrazu (1 najlepsza). Bez tego gra
   dobiera ją sama po czasie rysowania klatki.
+- Pasażer ma w świecie `g.auto` tak jak kierowca, tylko `g.auto.kto` to ktoś inny (`W.pasazer(g)`),
+  a siedzi w `auto.pas`.
 - Kod strony TV trzyma się składni i CSS-a z Chromium 68, bo takie są starsze telewizory.
 - Po zmianie plików podbij `?v=` w `index.html`.
 
