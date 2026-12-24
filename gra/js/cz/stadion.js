@@ -56,6 +56,8 @@
     D: [0.8, SL, [0.2, 0, 0.54, 0, 0.5, 0.19, 0.2, 0.19], [0.54, 0, 0.8, 0.26, 0.59, 0.33, 0.5, 0.19], [0.8, 0.26, 0.8, 0.74, 0.59, 0.67, 0.59, 0.33], [0.8, 0.74, 0.54, 1, 0.5, 0.81, 0.59, 0.67], [0.54, 1, 0.2, 1, 0.2, 0.81, 0.5, 0.81]],
     N: [0.86, SL, [0.66, 0, 0.86, 0, 0.86, 1, 0.66, 1], [0.2, 0.64, 0.66, 0, 0.66, 0.36, 0.2, 1]], E: [0.68, SL, [0.2, 0, 0.68, 0, 0.68, 0.19, 0.2, 0.19], [0.2, 0.41, 0.6, 0.41, 0.6, 0.59, 0.2, 0.59], [0.2, 0.81, 0.68, 0.81, 0.68, 1, 0.2, 1]],
     J: [0.58, [0.38, 0.19, 0.58, 0.19, 0.58, 1, 0.38, 1], [0, 0, 0.42, 0, 0.58, 0.19, 0, 0.19]], 'Ł': [0.68, [0.08, 0, 0.28, 0, 0.28, 1, 0.08, 1], [0.28, 0, 0.68, 0, 0.68, 0.19, 0.28, 0.19], [-0.06, 0.34, 0.46, 0.6, 0.46, 0.78, -0.06, 0.52]],
+    B: [0.78, SL, [0.2, 0, 0.56, 0, 0.56, 0.19, 0.2, 0.19], [0.2, 0.41, 0.56, 0.41, 0.56, 0.59, 0.2, 0.59], [0.2, 0.81, 0.54, 0.81, 0.54, 1, 0.2, 1], [0.57, 0, 0.78, 0.15, 0.78, 0.42, 0.57, 0.53], [0.55, 0.49, 0.74, 0.6, 0.74, 0.86, 0.55, 1]], U: [0.8, OO[0], OO[1], OO[7], [0, 0.24, 0.21, 0.31, 0.21, 1, 0, 1], [0.59, 0.31, 0.8, 0.24, 0.8, 1, 0.59, 1]],
+    X: [0.84, [0, 0, 0.24, 0, 0.84, 1, 0.6, 1], [0.6, 0, 0.84, 0, 0.24, 1, 0, 1]], Y: [0.84, [0.32, 0, 0.52, 0, 0.52, 0.42, 0.32, 0.42], [0.32, 0.36, 0.47, 0.5, 0.24, 1, 0, 1], [0.37, 0.5, 0.52, 0.36, 0.84, 1, 0.6, 1]], 'Ż': [0.74, [0, 0, 0.74, 0, 0.74, 0.19, 0, 0.19], [0, 0.19, 0.25, 0.19, 0.74, 0.81, 0.49, 0.81], [0, 0.81, 0.74, 0.81, 0.74, 1, 0, 1], [0.27, 1.08, 0.47, 1.08, 0.47, 1.27, 0.27, 1.27]],
     1: [0.44, [0.24, 0, 0.44, 0, 0.44, 1, 0.24, 1], [0, 0.62, 0.24, 0.78, 0.24, 1, 0, 0.82]], 9: [0.74, [0, 0, 0.6, 0, 0.74, 0.19, 0, 0.19], [0.53, 0.19, 0.74, 0.19, 0.74, 0.81, 0.53, 0.81], [0.14, 0.38, 0.53, 0.38, 0.53, 0.57, 0, 0.57], [0, 0.57, 0.21, 0.57, 0.21, 0.81, 0, 0.81], [0, 0.81, 0.74, 0.81, 0.6, 1, 0.14, 1]]
   };
   function szerNapisu(t) { var s = -0.16; t.split('').forEach(function (z) { s += BRYL[z][0] + 0.16; }); return s; }
@@ -64,14 +66,14 @@
   /* miejsca na płótnie 1024×512 */
   var M = {
     trawaA: [12, 12, 128, 128], trawaB: [164, 12, 128, 128], tablica: [304, 0, 176, 104], loze: [480, 0, 256, 60], gracz: [480, 60, 72, 72], geo: [554, 62, 64, 56], kabina: [624, 60, 96, 64], blacha: [720, 60, 48, 64], schody: [304, 104, 48, 48], szalik: [352, 104, 48, 14], konce: [976, 348, 48, 64], sektor: [352, 120, 128, 28], numery: [624, 126, 128, 14],
-    krzesla: [768, 0, 256, 312], led: [0, 152, 512, 72], pas: [512, 152, 256, 56], mur: [512, 208, 128, 64], pleksiA: [640, 208, 128, 64], pleksiB: [512, 272, 128, 64], pleksiW: [640, 272, 128, 64], parter: [0, 224, 512, 72], plotA: [0, 296, 256, 44], plotB: [256, 296, 256, 44],
+    krzesla: [768, 0, 256, 312], led: [0, 152, 512, 72], mur: [512, 208, 128, 64], pleksiA: [640, 208, 128, 64], pleksiB: [512, 272, 128, 64], pleksiW: [640, 272, 128, 64], parter: [0, 224, 512, 72], plotA: [0, 296, 256, 44], plotB: [256, 296, 256, 44],
     banery: [0, 340, 512, 90], szaliki: [0, 430, 464, 24], szyld: [0, 454, 256, 26], witamy: [256, 454, 256, 26], logo: [512, 336, 256, 64], przeslo: [768, 312, 144, 200], lampy: [912, 312, 96, 16], lampyT: [976, 332, 48, 16], drzwi: [912, 330, 64, 80], flaga: [912, 412, 60, 36], spod: [912, 450, 112, 62],
     kibice: [512, 402, 240, 30], glowy: [512, 434, 128, 12], ledW: [512, 450, 256, 48]
   };
   /* paleta jednolitych kolorów: [kolor, świecenie nocą] */
   var PAL = {
     linia: ['#ffffff', '#8f9a92'], neon: ['#ffffff', '#f4f7ff'], led: ['#f7f9fb', '#dfe6ee'], dach: ['#eef1f4', '#59606a'], bialy: ['#eceff2', '#3b4048'], beton: ['#c9cdd2', '#4c5056'], betonC: ['#979ca4', '#34373c'], stal: ['#b3b9c1', '#3c4047'], szary: ['#5a606a', '#1e2126'], czarny: ['#14161b', '#000000'], podium: ['#3c424c', '#0c0e11'],
-    nieb: [NIEB, '#152c6c'], scian: [SCIANA, '#1c4387'], czer: [CZER, '#7a141c'], zolty: ['#f2c21a', '#6e580c'], kremJ: ['#fbf3da', '#48453c'], kremC: ['#d8ccab', '#3b382d'], cokol: ['#a39a86', '#26241f'], papa: ['#7d8288', '#0a0b0c'], toi: ['#2f7fc4', '#0c2236'], maszt: ['#c3c9d1', '#23262b']
+    nieb: [NIEB, '#152c6c'], scian: [SCIANA, '#1c4387'], czer: [CZER, '#7a141c'], zolty: ['#f2c21a', '#6e580c'], kremJ: ['#fbf3da', '#48453c'], kremC: ['#d8ccab', '#3b382d'], cokol: ['#a39a86', '#26241f'], papa: ['#7d8288', '#0a0b0c'], toi: ['#2f7fc4', '#0c2236'], maszt: ['#c3c9d1', '#23262b'], azur: [AZUR, '#0d6f8c'], granat: ['#18244a', '#121b38']
   }, PALN = Object.keys(PAL);
 
   Czestochowa.dodaj({
@@ -147,8 +149,7 @@
       /* bandy przy linii: 4 w rzędzie, 128×24 */
       LED.forEach(function (b, n) { var X = n % 4 * 128, Y = 152 + (n >> 2) * 24; pr(X, Y, 128, 24, b[1]); if (b[3]) { pr(X, Y, 10, 24, b[3]); pr(X + 118, Y, 10, 24, b[3]); } tekst(b[0], X + 12, Y + 5, 104, 14, b[2]); }); blask(M.led, 0.85);
       ['SZMATEX', 'RADIO BLOK 101,7', 'ŻUCZEK', 'KRZYWKOM'].forEach(function (b, n) { var X = 512 + n % 2 * 128, Y = 450 + (n >> 1) * 24; pr(X, Y, 128, 24, '#1597d6'); tekst(b, X + 14, Y + 5, 100, 14, '#ffffff', null, 1.2, n % 2 ? 0 : 0.25); }); blask(M.ledW, 0.9);
-      /* skarpa trybuny głównej: banery i ciemna geowłóknina z jasnymi pasami */
-      [['SZMATEX', AZUR, 12, 104], ['ŻUCZEK', AZUR, 6, 62], ['KRZYWKOM', AZUR, 14, 98], ['RADIO BLOK', '#18244a', 59, 63]].forEach(function (b, n) { var X = 512 + n % 2 * 128, Y = 152 + (n >> 1) * 28; pr(X, Y, 128, 28, b[1]); wielok([X + 100, Y, X + 128, Y, X + 128, Y + 28, X + 84, Y + 28], 'rgba(255,255,255,.12)'); tekst(b[0], X + b[2], Y + 6, b[3], 16, '#ffffff', null, 1.25, 0.25); pr(X, Y, 128, 1.4, 'rgba(255,255,255,.6)'); }); blask(M.pas, 0.6);
+      /* skarpa trybuny głównej: ciemna geowłóknina z jasnymi pasami */
       pr(554, 62, 64, 56, '#272b33'); for (i = 0; i < 160; i++) pr(554 + K.l() * 62, 62 + K.l() * 54, 2, 1, 'rgba(' + (i % 2 ? '255,255,255' : '0,0,0') + ',.05)'); pr(554, 88, 64, 1.6, '#8b9199'); [566, 598].forEach(function (a) { wielok([a, 62, a + 1.8, 62, a - 8, 118, a - 9.8, 118], '#8b9199'); }); blask(M.geo, 0.24);
       /* niebieska plandeka na ścianie i logotypy sponsorów */
       function plandeka(X, Y, w, h) { pr(X, Y, w, h, SCIANA); }
@@ -239,9 +240,9 @@
         var b = [a[1] * d[2] - a[2] * d[1], a[2] * d[0] - a[0] * d[2], a[0] * d[1] - a[1] * d[0]]; [[a, b], [b, a]].forEach(function (c) { [1, -1].forEach(function (z) { var N = c[0], m = c[1]; function q(X, h, Y, t) { return [X + (N[0] * z + m[0] * t) * g, h + (N[1] * z + m[1] * t) * g, Y + (N[2] * z + m[2] * t) * g]; } R.quad(q(x1, h1, y1, -1), q(x1, h1, y1, 1), q(x2, h2, y2, 1), q(x2, h2, y2, -1), [N[0] * z, N[1] * z, N[2] * z], w ? BIAL : k, w); }); });
       }
       function tasma(x1, y1, h1, x2, y2, h2, g, k) { var p = Math.hypot(x2 - x1, y2 - y1), l = Math.hypot(p, h2 - h1), a = p ? (h2 - h1) / l * g / p : 0, b = p ? p / l * g : 0, dx = (x2 - x1) * a, dy = (y2 - y1) * a; if (!p) dx = g; dwa([x1 + dx, h1 - b, y1 + dy], [x2 + dx, h2 - b, y2 + dy], [x2 - dx, h2 + b, y2 - dy], [x1 - dx, h1 + b, y1 - dy], p ? [y2 - y1, 0, x1 - x2] : [0, 0, 1], k); }
-      /* napis z wielokątów: O = środek podstawy, r = w prawo, n = przód, s = wysokość, w = kolor z palety */
-      function napis(txt, O, r, n, s, w) {
-        var X = -szerNapisu(txt) / 2; function pk(a, b) { return [O[0] + r[0] * a * s, O[1] + b * s, O[2] + r[2] * a * s]; }
+      /* napis z wielokątów: O = środek podstawy, r = w prawo, n = przód, s = wysokość, w = kolor z palety, sk = odchylenie w głąb (skarpa), ku = kursywa */
+      function napis(txt, O, r, n, s, w, sk, ku) {
+        var X = -szerNapisu(txt) / 2; function pk(a, b) { a += b * (ku || 0); return [O[0] + r[0] * a * s, O[1] + b * s, O[2] + r[2] * a * s - b * s * (sk || 0)]; }
         txt.split('').forEach(function (z) {
           BRYL[z].slice(1).forEach(function (q) { var c = [0, 1, 2, 3].map(function (a) { return [X + q[a * 2], q[a * 2 + 1]]; }), sx = (c[0][0] + c[1][0] + c[2][0] + c[3][0]) / 4, sy = (c[0][1] + c[1][1] + c[2][1] + c[3][1]) / 4;
             var P4 = c.map(function (v) { return pk(v[0] + (v[0] > sx ? 0.012 : -0.012), v[1] + (v[1] > sy ? 0.012 : -0.012)); }); R.quad(P4[0], P4[1], P4[2], P4[3], n, BIAL, uv(w)); }); // na zakładkę, żeby na łączeniach nie było szpar
@@ -299,12 +300,13 @@
             var n = w[0], b = u + n * KRZ, ba = gl || gosc ? no % 2 * 2 : 1, pelny = r && r < o.n - 1 && !gosc && (w[1] ? r === 1 || r > 10 && w[1] !== 'Ó' : gl || !st || r > 2); // pełny: cały rząd kibiców namalowany na jednym pasie
             if (r) q(u, b, vb, f, vs, f, G, kk, kr(ba * 52 + 32, 20, n));
             if (pelny) q(u, b, vs, f + (st ? 3.8 : 0), vs + 1, f + (st ? 17.2 : 13.4), U.f, kk, kr(208 + (gl ? no % 2 : Math.floor(R.l() * 2)) * 52, 50, n));
+            if (pelny && !gl) q(u, b, vs + 1, f + (st ? 17.2 : 13.4), vs + GR, f + (st ? 16.6 : 12.8), G, R.mn([1, 1, 1], 0.9), kr(208 + Math.floor(R.l() * 2) * 52, 22, n)); // trybuny bez dachu widać z góry: głowy i ramiona także między rzędami
             else for (s = 0; s < n;) { var bi = biale(w, r, s), d = 1; while (s + d < n && biale(w, r, s + d) === bi) d++; q(u + s * KRZ, u + (s + d) * KRZ, vs, f, vs + 3, f + 8.4, U.f, kk, kr((bi ? 3 : ba) * 52, 32, d)); s += d; }
             /* kibice z krwi i kości: białe krzesełka zostają puste i nikt ich nie zasłania; za bramką stoi się i trzyma szaliki */
             var gest = pelny ? st ? 0.09 : 0 : gosc && (!no || no > 2) ? 0 : w[1] && r && r < o.n - 1 ? 0.24 : o.tlum;
             for (s = 0; s < n; s++) {
               if (R.l() > gest || biale(w, r, s) || biale(w, r + 1, s)) continue; var uk = u + (s + 0.5) * KRZ + R.z(-0.4, 0.4), vk = vs + (st ? R.z(-1.6, -0.9) : 0.2), hk = f + (st ? 0.3 : 4.4) + R.z(-0.4, 0.4); kibic(U, uk, vk, hk, st, R.jeden(gosc ? UG : w[1] ? UL : UB), Math.floor(R.l() * 4), gl ? -1 : st ? 0 : 1);
-              if (st && R.l() < (pelny ? 0.8 : 0.2)) { [-1, 1].forEach(function (z) { R.quad(m(uk + z * 1.5, vk - 1.3, hk + 13.4), m(uk + z * 2.5, vk - 1.3, hk + 13.4), m(uk + z * 4.3, vk - 1.5, hk + 19), m(uk + z * 3.3, vk - 1.5, hk + 19), U.f, BIAL, t('glowy', 12 + 6, 6, 5, 5)); }); dwa(m(uk - 5.6, vk - 1.7, hk + 18), m(uk + 5.6, vk - 1.7, hk + 18), m(uk + 5.6, vk - 1.7, hk + 20.4), m(uk - 5.6, vk - 1.7, hk + 20.4), U.f, t('szaliki', R.l() < 0.5 ? 0 : 232, 0, 232, 24)); }
+              if (st && R.l() < (pelny ? 0.8 : 0.2)) { [-1, 1].forEach(function (z) { R.quad(m(uk + z * 1.5, vk - 1.3, hk + 13.4), m(uk + z * 2.5, vk - 1.3, hk + 13.4), m(uk + z * 4.3, vk - 1.5, hk + 19), m(uk + z * 3.3, vk - 1.5, hk + 19), U.f, BIAL, t('glowy', 12 + 6, 6, 5, 5)); }); var vz = vk - 1.5 - s % 3 * 0.4; dwa(m(uk - 5.6, vz, hk + 18), m(uk + 5.6, vz, hk + 18), m(uk + 5.6, vz, hk + 20.4), m(uk - 5.6, vz, hk + 20.4), U.f, t('szaliki', R.l() < 0.5 ? 0 : 232, 0, 232, 24)); }
             }
             u = b + pr;
           });
@@ -331,23 +333,23 @@
       poz(9434, 1806, 9437, 2080, 100, 'bialy'); sc(9434, 2080, 9437, 2080, 24, 100, 'scian'); sc(9437, 1806, 9434, 1806, 24, 100, 'scian');
       napis('RAKÓW', [9437.5, 68, OY], [0, 0, -1], [1, 0, 0], 23.5, 'neon'); napis('RAKÓW', [9433.4, 40, OY], [0, 0, 1], [-1, 0, 0], 38, 'neon'); [[2077, 0, 0], [1871, 1, 0]].forEach(function (a) { sc(9437.5, a[0], 9437.5, a[0] - 62, 72, 87.5, t('logo', a[1] * 128, a[2] * 32, 128, 32)); });
       kuNiebu(wsch, [1, 0, 0]); [1836, 1912, 1974, 2052].forEach(function (y, k) { flaga(9489 - k % 2 * 7.2, y, 22, 58 + k % 2 * 4, 25, 15); });
-      sc(10092.2, 1930, 10092.2, 1982, 10.4, 20.6, t('banery', 0, 60, 256, 30)); sc(10141.8, 1977, 10141.8, 1935, 45.8, 55.2, t('sektor')); poz(10140.8, 1935, 10141.8, 1977, 55.2, 'bialy'); sc(10140.8, 1935, 10140.8, 1977, 45.8, 55.2, t('sektor')); // goście
+      sc(10092.2, 1897, 10092.2, 1949, 10.4, 20.6, t('banery', 0, 60, 256, 30)); sc(10141.8, 1977, 10141.8, 1935, 45.8, 55.2, t('sektor')); poz(10140.8, 1935, 10141.8, 1977, 55.2, 'bialy'); sc(10140.8, 1935, 10140.8, 1977, 45.8, 55.2, t('sektor')); // goście
 
       /* ---------- trybuny od 7 Kamienic: pod nimi wejścia, kasy i sklep, dalej mural z piłkarzem, na tylnej barierce szalik z nazwą ---------- */
       [[9530, 'RAKÓW CZĘSTOCHOWA', [-1, -1, 3, 0], '1921'], [9869, 'MISTRZ POLSKI 2023', [0, 2, -1, -1], 'RKS']].forEach(function (b, n) {
         var x = b[0], x2 = x + 201, w = 201 / 4, y = 2201, od = T.n.length; for (i = 0; i < 4; i++) { var a = x + i * w; if (b[2][i] >= 0) sc(a, y, a + w, y, 0, 28, t('parter', b[2][i] * 128, 0, 128, 72)); sc(a, 2203.5, a + w, 2203.5, 28, 44, t('mur')); }
         var k2 = t('konce'), mx = n ? x2 : x, mz = n ? -1 : 1, mg = t('gracz'); function mur(a, b2, c, d, w2) { var p = [[mx + mz * a, 0, y], [mx + mz * b2, 0, y], [mx + mz * c, 28, y], [mx + mz * d, 28, y]]; R.quad(p[0], p[1], p[2], p[3], [0, 0, 1], BIAL, uv(w2)); } mur(28, 40, 50, 28, 'czer'); mur(40, 44.5, 54.5, 50, 'bialy'); mur(44.5, 100.5, 100.5, 54.5, 'nieb'); mur(0, 28, 28, 0, mg); napis(b[3], [mx + mz * 74.6, 6.4, y + 0.3], [1, 0, 0], [0, 0, 1], n ? 15.4 : 14.2, 'neon');
-        sc(x, 2203.7, x + 21, 2203.7, 29.6, 42.8, k2); sc(x2 - 21, 2203.7, x2, 2203.7, 29.6, 42.8, [k2[2], k2[1], k2[0], k2[3]]);
+        sc(x, 2203.8, x + 21, 2203.8, 29.6, 42.8, k2); sc(x2 - 21, 2203.8, x2, 2203.8, 29.6, 42.8, [k2[2], k2[1], k2[0], k2[3]]);
         [[x, -1], [x2, 1]].forEach(function (k) { var X = k[0], a = [X, 0, 2184], c = [X, 0, y], d = [X, 28.4, y], e = [X, 20.6, 2184]; R.quad(a, c, d, e, [k[1], 0, 0], BIAL, P('beton')); sc(X, k[1] < 0 ? 2201.4 : 2203.5, X, k[1] < 0 ? 2203.5 : 2201.4, 28, 44, 'scian'); });
-        sc(x2, 2184, x, 2184, 0, 20.6, 'szary'); spod(x, y, x2, 2203.5, 28, 'neon'); poz(x, 2196.4, x2, 2201.4, 28.4, 'papa'); sc(x, 2196.5, x2, 2196.5, 28.4, 35.8, 'szary'); poz(x, 2201.4, x2, 2203.5, 44, 'bialy'); sc(x, 2203.6, x2, 2203.6, 28, 29.6, 'czer'); sc(x, 2203.6, x2, 2203.6, 42.8, 44, 'bialy');
-        for (i = 0; i <= 4; i++) if (i % 4 === 0 || b[2][i - 1] >= 0 || b[2][i] >= 0) skrz(x + i * (w - 0.45), 2201.6, 0, 1.8, 1.6, 28, 'stal'); napis(b[1], [x + 100.5, 31.4, 2203.8], [1, 0, 0], [0, 0, 1], 8.8, 'neon'); kuNiebu(od, [0, 0, 1], 0.25);
+        sc(x2, 2184, x, 2184, 0, 20.6, 'szary'); spod(x, y, x2, 2203.5, 28, 'neon'); poz(x, 2196.4, x2, 2201.4, 28.4, 'papa'); sc(x, 2196.5, x2, 2196.5, 28.4, 35.8, 'szary'); poz(x, 2201.4, x2, 2203.5, 44, 'bialy'); sc(x, 2203.8, x2, 2203.8, 28, 29.6, 'czer'); sc(x, 2203.8, x2, 2203.8, 42.8, 44, 'bialy');
+        for (i = 0; i <= 4; i++) if (i % 4 === 0 || b[2][i - 1] >= 0 || b[2][i] >= 0) skrz(x + i * (w - 0.45), 2201.6, 0, 1.8, 1.6, 28, 'stal'); napis(b[1], [x + 100.5, 31.4, 2203.95], [1, 0, 0], [0, 0, 1], 8.8, 'neon'); kuNiebu(od, [0, 0, 1], 0.25);
         od = T.n.length; sc(x2, 2201.4, x, 2201.4, 28.4, 44, 'scian'); [0, 1, 2, 3].forEach(function (k) { sc(x + 41 + k * 50, 2201.2, x + 10 + k * 50, 2201.2, 35.8, 43.4, t('logo', (k + n) % 2 * 128, (k + n >> 1) % 2 * 32, 128, 32)); }); kuNiebu(od, [0, 0, -1]); [4, 40].forEach(function (d) { flaga(n ? x2 - d : x + d, 2202, 44, 96, 30, 18); });
       });
 
       /* ---------- brama: dwa pylony z pionowym napisem, nad przejazdem łuk jak wielki szalik i odsunięte skrzydła ---------- */
       PYLON.forEach(function (x, n) {
         var od = T.n.length; skrz(x, 2191, 0, 13, 12.6, 62, n ? 'czer' : 'nieb'); skrz(x + 1, 2192, 62, 11, 10.6, 3, 'neon'); skrz(x - 0.6, 2190.4, 65, 14.2, 13.4, 1.4, 'bialy'); 'RAKÓW'.split('').forEach(function (z, k) { napis(z, [x + 6.5, 49.6 - k * 11.6, 2203.9], [1, 0, 0], [0, 0, 1], 8.6, 'neon'); }); kuNiebu(od, [0, 0, 1], 0.25); kuNiebu(od, [0, 0, -1]);
-        var X = n ? 9860.5 : 9739.5, p = 'stal'; [3, 24.6].forEach(function (h) { pret(X, 2138, h, X, 2191, h, 0.9, p); }); [2138.9, 2164].forEach(function (y) { pret(X, y, 0, X, y, 25.4, 0.9, p); }); for (i = 1; i < 11; i++) dwa([X, 3, 2138 + i * 4.8 - 0.45], [X, 3, 2138 + i * 4.8 + 0.45], [X, 24, 2138 + i * 4.8 + 0.45], [X, 24, 2138 + i * 4.8 - 0.45], [1, 0, 0], p); dwa([X + (n ? -1 : 1), 11, n ? 2142 : 2187], [X + (n ? -1 : 1), 11, n ? 2187 : 2142], [X + (n ? -1 : 1), 17.6, n ? 2187 : 2142], [X + (n ? -1 : 1), 17.6, n ? 2142 : 2187], [n ? -1 : 1, 0, 0], t('szaliki', n * 232, 0, 232, 24)); flaga(OX + (n ? 47 : -47), 2197.5, 104, 150, 28, 17);
+        var X = n ? 9860.5 : 9739.5, p = 'stal'; [3, 24.6].forEach(function (h) { pret(X, 2138, h, X, 2191, h, 0.9, p); }); [2138.9, 2164].forEach(function (y) { pret(X, y, 0, X, y, 25.4, 0.9, p); }); for (i = 1; i < 11; i++) dwa([X, 3, 2138 + i * 4.8 - 0.45], [X, 3, 2138 + i * 4.8 + 0.45], [X, 24, 2138 + i * 4.8 + 0.45], [X, 24, 2138 + i * 4.8 - 0.45], [1, 0, 0], p); dwa([X + (n ? -1.4 : 1.4), 11, n ? 2142 : 2187], [X + (n ? -1.4 : 1.4), 11, n ? 2187 : 2142], [X + (n ? -1.4 : 1.4), 17.6, n ? 2187 : 2142], [X + (n ? -1.4 : 1.4), 17.6, n ? 2142 : 2187], [n ? -1 : 1, 0, 0], t('szaliki', n * 232, 0, 232, 24)); flaga(OX + (n ? 47 : -47), 2197.5, 104, 150, 28, 17);
       });
       (function () {
         var A = 62, B = 48, H0 = 66.4, n = 14, ya = 2193, yb = 2201, od = T.n.length; function el(i, d) { var k = PI - PI * i / n; return [OX + Math.cos(k) * (A + d), H0 + Math.sin(k) * (B + d)]; }
@@ -362,7 +364,9 @@
       /* ---------- trybuna główna: banery na skarpie, loże, dach na kratownicach ---------- */
       (function () {
         function skarpa(a, b, w) { R.quad([a, 0, 1744], [b, 0, 1744], [b, 18, 1738], [a, 18, 1738], [0, 0.3, 1], BIAL, w); }
-        [[17, 50, 't'], [50, 150, 128], [150, 170, 't'], [170, 180, 's'], [180, 280, 0], [280, 294, 't']].forEach(function (b) { [-1, 1].forEach(function (z) { var a = OX + z * b[0], c = OX + z * b[1]; skarpa(Math.min(a, c), Math.max(a, c), b[2] === 't' ? t('geo', 0, 0, (b[1] - b[0]) * 1.9, 56) : b[2] === 's' ? t('schody') : t('pas', b[2], z < 0 ? 0 : 28, 128, 28)); }); }); skarpa(9783, 9817, P('beton'));
+        [[17, 50, 't'], [50, 170], [170, 180, 's'], [180, 280], [280, 294, 't']].forEach(function (b, k) { [-1, 1].forEach(function (z) { var a = OX + z * b[0], c = OX + z * b[1], l = Math.min(a, c), p = Math.max(a, c); skarpa(l, p, b[2] === 't' ? t('geo', 0, 0, (b[1] - b[0]) * 1.9, 56) : b[2] === 's' ? t('schody') : P(k === 1 && z > 0 ? 'granat' : 'azur')); }); });
+        [['SZMATEX', -230, 12, 0.22], ['ŻUCZEK', -131, 11, 0], ['RADIO BLOK', 132, 8.1, 0], ['KRZYWKOM', 230, 11, 0.22]].forEach(function (b) { napis(b[0], [OX + b[1], 3.4, 1743.3], [1, 0, 0], [0, 0.3, 1], b[2], 'neon', 1 / 3, b[3]); });
+        skarpa(9783, 9817, P('beton'));
         /* tylna ściana z blachy, w środku loże; między ścianą a dachem prześwit */
         var YT = 1641, GS = 118; for (i = 0; i < 2; i++) sc(9702 + i * 98, YT + 0.2, 9800 + i * 98, YT + 0.2, 101, 122, t('loze')); [[NX, 9707], [9893, NX2]].forEach(function (b) { var w = (b[1] - b[0]) / 3; for (i = 0; i < 3; i++) { var a = b[0] + i * w; sc(a, YT, a + w, YT, 98, GS, t('blacha')); sc(a + w, 1634, a, 1634, 0, GS, t('blacha')); jasniej(1, 0, 0.7, -0.7); } poz(b[0], 1634, b[1], YT, GS, 'stal'); sc(b[1], 1633.7, b[0], 1633.7, GS - 14, GS, 'nieb'); sc(b[1], 1633.7, b[0], 1633.7, GS - 18, GS - 14, 'czer'); jasniej(2, 0, 0.7, -0.7); });
         [9533.6, 9594.4, 10005.6, 10066.4].forEach(function (x, k) { sc(x - 9, YT + 0.4, x + 9, YT + 0.4, 109.6, 117.4, t('numery', k * 32, 0, 32, 14)); }); sc(NX, 1634, NX, YT, 0, GS, 'stal'); sc(NX2, YT, NX2, 1634, 0, GS, 'stal');
@@ -435,7 +439,7 @@
         function plot(x1, y1, x2, y2, n, od) { for (var i = 0; i < n; i++) { var a = [x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n], b = [x1 + (x2 - x1) * (i + 1) / n, y1 + (y2 - y1) * (i + 1) / n]; sc(a[0], a[1], b[0], b[1], 0, 24, t((i + (od || 0)) % 2 ? 'plotB' : 'plotA')); } }
         plot(9298, 1697, 9298, 2202, 4); plot(9298, 2202, 9530, 2202, 2, 1); plot(10070, 2202, 10202, 2202, 1, 1); plot(10202, 2202, 10202, 1752, 4); plot(9396, 1694, 9298, 1694, 1);
         var od = T.n.length; [[9300, 2202, 9300, 1697, 1, 0], [9530, 2200, 9300, 2200, 0, -1], [10200, 2200, 10070, 2200, 0, -1], [10200, 1752, 10200, 2200, -1, 0], [9298, 1696, 9396, 1696, 0, 1]].forEach(function (b) { R.sciana(b[0], b[1], b[2], b[3], 0, 16.5, '#d3d8de', R.PAS.miedz, b[4], b[5]); sc(b[0], b[1], b[2], b[3], 16.5, 22, 'nieb'); sc(b[0], b[1], b[2], b[3], 22, 24, 'czer'); }); kuNiebu(od, [1, 0, 0]); kuNiebu(od, [0, 0, -1]); [[10202, 1752, 10200, 1752], [9298, 1694, 9298, 1697]].forEach(function (b) { sc(b[0], b[1], b[2], b[3], 0, 24, 'beton'); }); [[9298, 1694, 9300, 2202], [9300, 2200, 9530, 2202], [10070, 2200, 10202, 2202], [10200, 1752, 10202, 2200], [9300, 1694, 9396, 1696]].forEach(function (b) { poz(b[0], b[1], b[2], b[3], 24, 'beton'); });
-        sc(9438, 1675, 9397, 1675, 0, 26, t('parter', 384, 0, 128, 72)); jasniej(1, 0, 0.6, -0.8); sc(9397, 1697, 9438, 1697, 0, 26, 'bialy'); sc(9397, 1675, 9397, 1697, 0, 26, 'bialy'); sc(9438, 1697, 9438, 1675, 0, 26, 'bialy'); skrz(9396.3, 1674.4, 26, 42.4, 23.2, 3, 'nieb'); [9440.8, 9496.8].forEach(function (x) { skrz(x, 1692.8, 0, 2.4, 2.4, 46, 'czer'); }); skrz(9441.4, 1693.2, 37, 57.2, 1.6, 8.8, 'nieb'); sc(9498.6, 1692.7, 9441.4, 1692.7, 37.6, 45.4, t('witamy')); jasniej(1, 0, 0.6, -0.8);
+        sc(9438, 1675, 9397, 1675, 0, 26, t('parter', 384, 0, 128, 72)); jasniej(1, 0, 0.6, -0.8); sc(9397, 1697, 9438, 1697, 0, 26, 'bialy'); sc(9397, 1675, 9397, 1697, 0, 26, 'bialy'); sc(9438, 1697, 9438, 1675, 0, 26, 'bialy'); skrz(9396.3, 1674.4, 26, 42.4, 23.2, 3, 'nieb'); [9440.8, 9496.8].forEach(function (x) { skrz(x, 1692.8, 0, 2.4, 2.4, 46, 'czer'); }); skrz(9441.4, 1693.2, 37, 57.2, 1.6, 8.8, 'nieb'); sc(9498.6, 1692.4, 9441.4, 1692.4, 37.6, 45.4, t('witamy')); jasniej(1, 0, 0.6, -0.8);
         sc(9398, 1764, 9398, 1716, 0, 26, t('parter', 128, 0, 128, 72)); [[9374, 1764, 9398, 1764], [9398, 1716, 9374, 1716], [9374, 1716, 9374, 1764]].forEach(function (b) { sc(b[0], b[1], b[2], b[3], 0, 10, 'czer'); sc(b[0], b[1], b[2], b[3], 10, 26, 'bialy'); }); skrz(9373.4, 1715.4, 26, 25.2, 49.2, 4, 'czer');
         for (i = 0; i < 3; i++) { var y = 2096 + i * 13; skrz(9306, y, 0, 11, 11, 21, 'toi'); skrz(9305.4, y - 0.6, 21, 12.2, 12.2, 2, 'bialy'); sc(9317.2, y + 9.4, 9317.2, y + 1.6, 1, 19, 'bialy', '#c9dcec'); }
       })();

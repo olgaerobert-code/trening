@@ -1,7 +1,8 @@
 /* Arena żużlowa przy Olsztyńskiej, odtworzona ze zdjęć. Znaki szczególne: biały baldachim o trzech szczytach na ciemnej kratownicy nad
-   wieżyczką sędziowską, jedna niecka jasnoszarych krzesełek (najwyższa przy starcie, niska na końcach łuków) usypana na trawiastym wale,
-   26 masztów, topola na koronie, a naprzeciwko startu tylko park maszyn. Tor jest do jazdy: gładka banda z cienkich prostokątów, wjazd
-   od Waszyngtona. Nocą tor, murawa i trybuny świecą jak w blasku lamp. */
+   wieżyczką sędziowską, jedna niecka jasnoszarych krzesełek na szarym betonie (najwyższa przy starcie, niska na końcach łuków) usypana na
+   trawiastym wale, 26 wysokich masztów, topole tuż obok dachu, a naprzeciwko startu tylko park maszyn. Do tego nazwa miasta z kartonów
+   trzymanych przez kibiców i czterej zawodnicy w kaskach czterech kolorów. Tor jest do jazdy: gładka banda z cienkich prostokątów, wjazd
+   od Waszyngtona. Nocą tor, murawa, trybuny i postaci świecą jak w blasku lamp. */
 (function () {
   var q = Czestochowa.kwartal('Arena żużlowa'), PI = Math.PI, CX = 9750, CY = 4000, i;
   /* tor: promień łuku i pół prostej; I = biała linia (pod jej środkiem, na RB, tor styka się z murawą), Z = banda (na łukach szerzej, jak naprawdę) */
@@ -176,18 +177,18 @@
         R.quad([CX + SZ, h0 + TW + 1.4, y0 + TD * 0.8], [CX - SZ, h0 + TW + 1.4, y0 + TD * 0.8], [CX - SZ, h0 + TW, y0 + TD], [CX + SZ, h0 + TW, y0 + TD], GO, '#8d908f'); }
       a = TH + RL * TW; b = CY + TR + RL * TD; R.quad([CX + SZ, a, b], [CX - SZ, a, b], [CX - SZ, a, b + TD], [CX + SZ, a, b + TD], GO, be); R.quad([CX + SZ, a, b + TD], [CX - SZ, a, b + TD], [CX - SZ, a + TW, b + TD], [CX + SZ, a + TW, b + TD], [0, 0, -1], '#b2b4b2'); norm(-0.2, 0.8, -0.4); // przejście nad napisem
       [0, ST.length - 1].forEach(function (k, i) { var g = kr(k) + TK, f = stopa(k); function hh(r) { return r <= g ? TH + 1 + (wy(k) - TH - 1) * (r - TR) / (g - TR) : wy(k) + (FH - wy(k)) * (r - g) / (f - g); } for (j = 0; j < 8; j++) { a = j < 5 ? TR + (g - TR) * j / 5 : g + (f - g) * (j - 5) / 3; b = j < 5 ? TR + (g - TR) * (j + 1) / 5 : g + (f - g) * (j - 4) / 3; R.quad(pk(k, a, 0), pk(k, b, 0), pk(k, b, hh(b)), pk(k, a, hh(a)), [i ? 0.4 : -0.4, 0, -1], j % 2 ? bi : zi); norm(i ? 0.1 : -0.3, 0.7, -0.4); } }); // ściany na końcach trybun w biało-zielone pasy
-      /* sektor kibiców: flagi na drzewcach i transparent */
-      for (k = 0; k < 9; k++) { var fk = 36 + Math.floor(k * 6 / 9), P = pk(fk, TR + 8 + k % 3 * 14, TH + 12 + k % 3 * 13, 6 + k % 2 * 14), hf = P[1] + 20 + k % 2 * 5, dl = 15; R.belka(P[0], P[2], P[1] - 6, P[0], P[2], hf + 1, 0.45, '#d8d2c0'); for (j = 0; j < 2; j++) [[0, zi, bi, bi], [1, bi, zi, cz]].forEach(function (c) { var h1 = hf - c[0] * 5 - 5, sx = (k % 2 ? 1 : -1) * 0.8, z1 = j ? 1.6 : 0, z2 = j ? 0 : 1.6; dwa([P[0] + sx * dl * j / 2, h1 - j, P[2] + z1], [P[0] + sx * dl * (j + 1) / 2, h1 - j - 1, P[2] + z2], [P[0] + sx * dl * (j + 1) / 2, h1 + 4 - j, P[2] + z2], [P[0] + sx * dl * j / 2, h1 + 5 - j, P[2] + z1], [0.3, 0.4, 1], c[1 + k % 2]); }); }
       /* postaci z brył: bok() to ściana w gładkiej barwie BAR[i], która nocą świeci jak w blasku lamp i nie czernieje w cieniu */
       function bok(a, b, c, d, n, i) { var u = T('barwy', i * 4, 0, 4, 12), p = (u[0] + u[2]) / 2, q = (u[1] + u[3]) / 2, o = m.T.n.length; R.quad(a, b, c, d, n, JA, [p, q, p, q]); jasniej(o); }
       function jasniej(od) { for (var N = m.T.n, i = od; i < N.length; i += 3) { var a = N[i] * 0.6, b = N[i + 1] * 0.6 + 0.55, c = N[i + 2] * 0.6, d = Math.hypot(a, b, c) || 1; N[i] = a / d; N[i + 1] = b / d; N[i + 2] = c / d; } }
-      function kibic(x, y, h, fx, fy, kol, r) { // (fx, fy): dokąd patrzy, r: 0 ręce w dół, 1 szalik nad głową, 2 ręce w górze
+      function kibic(x, y, h, fx, fy, kol, r, wRzedzie) { // (fx, fy): dokąd patrzy, r: 0 ręce w dół, 1 szalik nad głową, 2 ręce w górze; wRzedzie: nogi płaskie, bo krzesełka tną je w poprzek
         var g = R.z(0.93, 1.07), wl = R.jeden([8, 8, 8, 4, 2]); function q(u, v, z) { return [x + fx * u - fy * v, h + z * g, y + fy * u + fx * v]; }
         function slup(z0, z1, a, b, t, i) { [[0, -1, 1, 0], [1, 0, 0, 1], [0, 1, 0, -1]].forEach(function (e, n) { var s = n ? 1 : -1; bok(q(e[0] * t - 0.5, e[1] * a, z0), q(e[2] * t - 0.5, e[3] * a, z0), q(e[2] * t - 0.5, e[3] * b, z1), q(e[0] * t - 0.5, e[1] * b, z1), n > 1 ? [-fx, 0, -fy] : [fx - fy * s, 0, fy + fx * s], i); }); bok(q(-0.5, -b, z1), q(-0.5, b, z1), q(t - 0.5, 0, z1), q(t - 0.5, 0, z1), GO, i); }
-        slup(0, 8.6, 1.3, 1.7, 1.5, R.jeden([8, 6])); slup(8.4, 14.2, 1.6, 2.3, 2, kol); slup(14.2, 16.6, 1.1, 1.3, 2.2, 7); slup(16.6, 18, 1.45, 1, 2, wl);
+        slup(0, 8.6, 1.4, 1.7, wRzedzie ? 0.3 : 1.5, R.jeden([8, 6])); slup(8.4, 14.2, 1.6, 2.3, 2, kol); slup(14.2, 16.6, 1.1, 1.3, 2.2, 7); slup(16.6, 18, 1.45, 1, 2, wl);
         [-1, 1].forEach(function (s) { if (r) bok(q(0.5, s * 1.5, 13.2), q(0.5, s * 2.6, 13.9), q(0.9, s * 4.4, 19.6), q(0.9, s * 3.3, 19.8), [fx, 0.2, fy], kol); else bok(q(0.2, s * 2.7, 8), q(0.2, s * 3.6, 8.2), q(0.2, s * 2.7, 14), q(0.2, s * 1.9, 14), [fx, 0.2, fy], kol); }); if (r === 1) { R.quad(q(1, 5, 18.8), q(1, -5, 18.8), q(1, -5, 21.6), q(1, 5, 21.6), [fx, 0, fy], JA, T('lwy', 40, 0, 176, 20)); norm(fx * 0.5, 0.8, fy * 0.5); }
       }
-      function stoi(k, t, j, d, kol, r) { var A = pk(k, TR + j * TD + d, TH + j * TW), C = pk(k + 1, TR + j * TD + d, TH + j * TW), l = Math.hypot(C[0] - A[0], C[2] - A[2]); kibic(A[0] + (C[0] - A[0]) * t, A[2] + (C[2] - A[2]) * t, A[1], (A[2] - C[2]) / -l, (C[0] - A[0]) / -l, kol, r); }
+      /* flagi na drzewcach w sektorze kibiców */
+      for (k = 0; k < 9; k++) { var fk = 36 + Math.floor(k * 6 / 9), P = pk(fk, TR + 8 + k % 3 * 14, TH + 12 + k % 3 * 13, 6 + k % 2 * 14), hf = P[1] + 20 + k % 2 * 5, dl = 15; R.belka(P[0], P[2], P[1] - 6, P[0], P[2], hf + 1, 0.45, '#d8d2c0'); for (j = 0; j < 2; j++) [[0, 4, 2], [1, 2, 4]].forEach(function (c) { var h1 = hf - c[0] * 5 - 5, sx = (k % 2 ? 1 : -1) * 0.8, z1 = j ? 1.6 : 0, z2 = j ? 0 : 1.6; [1, -1].forEach(function (z) { bok([P[0] + sx * dl * j / 2, h1 - j, P[2] + z1], [P[0] + sx * dl * (j + 1) / 2, h1 - j - 1, P[2] + z2], [P[0] + sx * dl * (j + 1) / 2, h1 + 4 - j, P[2] + z2], [P[0] + sx * dl * j / 2, h1 + 5 - j, P[2] + z1], [0.3, 0.4, z], c[1 + k % 2]); }); }); }
+      function stoi(k, t, j, d, kol, r) { var A = pk(k, TR + j * TD + d, TH + j * TW), C = pk(k + 1, TR + j * TD + d, TH + j * TW), l = Math.hypot(C[0] - A[0], C[2] - A[2]); kibic(A[0] + (C[0] - A[0]) * t, A[2] + (C[2] - A[2]) * t, A[1], (A[2] - C[2]) / -l, (C[0] - A[0]) / -l, kol, r, 1); }
       var KUR = [6, 0, 1, 4, 2, 3, 8, 5];
       for (k = 0; k < 18; k++) stoi(36 + k % 6, R.z(0.25, 0.75), 1 + Math.floor(k / 6) * 3 + k % 2, 0.6, k % 4 === 1 ? 2 : 4, k % 3 ? 1 : 2); // sektor kibiców
       [[14, 0.5], [15, 0.4], [16, 0.7], [17, 0.35], [29, 0.6], [30, 0.35], [31, 0.7], [32, 0.45]].forEach(function (o, i) { stoi(o[0], o[1], 0, 1.7, KUR[i], i % 4 === 2 ? 2 : 0, 1.7); });

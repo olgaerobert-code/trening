@@ -20,12 +20,12 @@
   function N(f, u, v, h) { return [u * f.ny + v * f.nx, h, -u * f.nx + v * f.ny]; }
   function mn(k, a) { return [k[0] * a, k[1] * a, k[2] * a]; }
   function uv(r, a, b) { var X = Math.max(1, Math.min(r.w - 1, (a + (r.o || 0)) * r.s)), Y = Math.max(1, Math.min(r.h - 1, (b - r.d) * (r.t || r.s))); return [(m.px + r.x + X) / 2048, 1 - (m.py + r.y + r.h - Y) / 2048]; }
-  var SZF = 1.06, KSZ = 1, LUK = [27, 32.2, 36.4, 45]; // szerokość fasady względem pomiaru i jej bieżący mnożnik; wielki łuk: połowa szerokości i wysokość otworu, potem białej opaski
+  var LUK = [27.2, 32.4, 35.8, 44]; // wielki łuk: połowa szerokości i wysokość otworu, potem białej opaski
   var B0 = [0.25, 1 - 0.5 / 16], K1 = [1.12, 1.11, 1.08], CK = [1, 1, 1], GO = [1.08, 1, 1.02]; // punkt bieli w atlasie, biel, cegła, cegła górnych pięter wież
   function tr(a, b, c, n, A, B, C, ka, kb, kc) {
     var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1, t;
     if (nx * n[0] + ny * n[1] + nz * n[2] < 0) { t = b; b = c; c = t; t = B; B = C; C = t; t = kb; kb = kc; kc = t; l = -l; } kb = kb || ka; kc = kc || ka;
-    T.p.push(a[0], a[1], CY + (a[2] - CY) * KSZ, b[0], b[1], CY + (b[2] - CY) * KSZ, c[0], c[1], CY + (c[2] - CY) * KSZ); for (t = 0; t < 3; t++) T.n.push(nx / l, ny / l, nz / l); T.c.push(ka[0], ka[1], ka[2], kb[0], kb[1], kb[2], kc[0], kc[1], kc[2]); T.u.push(A[0], A[1], B[0], B[1], C[0], C[1]);
+    T.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); for (t = 0; t < 3; t++) T.n.push(nx / l, ny / l, nz / l); T.c.push(ka[0], ka[1], ka[2], kb[0], kb[1], kb[2], kc[0], kc[1], kc[2]); T.u.push(A[0], A[1], B[0], B[1], C[0], C[1]);
   }
   function cw(a, b, c, d, n, k, A, B, C, D, g) { tr(a, b, c, n, A || B0, B || B0, C || B0, k, k, g || k); tr(a, c, d, n, A || B0, C || B0, D || B0, k, g || k, g || k); }
   /* prostokąt na ścianie f: u0…u1, h0…h1, wysunięcie v albo [na dole, u góry]; r = wycinek, a, b = jego współrzędne; g = kolor górnej krawędzi */
@@ -80,7 +80,7 @@
 
   /* ---------- kościół ---------- */
   var FZ = F(0, 0, PI), TU = 29, TV = 69, CIE = [0.42, 0.4, 0.4], OLOW = [0.3, 0.33, 0.36], GRA = [0.2, 0.22, 0.27]; // fasada (u = V), środek wieży; cień, blacha, grafit
-  var PRZ = [[PR, 13, 16.4, 1.4], [14.4, 63.5, 15, 9], [72.5, 104, 8.4, 0]], PRB = [[0, PR, 21.6, 0], [PR, 13, 21.6, 1.6], [14.6, 56, 20, 8], [64, 84, 13, 6], [90, 104, 8.4, 0]], PRW = [[104, 198, 4.4, 2], [200, 212, 3.4, 4.6], [216.6, 220.6, 2.2, 5], [225.6, 230, 0.6, 0]]; // przypory wież: dół z przodu, schodkowy dół z boku, góra
+  var PRZ = [[PR, 13, 16.4, 1.4], [14.4, 63.5, 15, 9], [72.5, 104, 8.4, 0]], PRB = [[0, PR, 19.4, 0], [PR, 13, 19.4, 1.6], [14.6, 57, 18, 8], [65, 84, 12.4, 6], [90, 104, 8.4, 0]], PRW = [[104, 198, 4.4, 2], [200, 212, 3.4, 4.6], [216.6, 220.6, 2.2, 5], [225.6, 230, 0.6, 0]]; // przypory wież: dół z przodu, schodkowy dół z boku, góra
   function kwadrat(u, v, a, f) { for (var i = 0; i < 4; i++) f(F(u + Math.cos(i * PI / 2) * a, v + Math.sin(i * PI / 2) * a, i * PI / 2), i); }
   function plyta(u, v, a, h0, h1, k, r, kd) { kwadrat(u, v, a, function (f) { if (r) kam(f, -a, a, h0, h1, 0, k, 30); else pl(f, -a, a, h0, h1, 0, k); }); cw([X0 + u - a, h1, CY + v - a], [X0 + u + a, h1, CY + v - a], [X0 + u + a, h1, CY + v + a], [X0 + u - a, h1, CY + v + a], [0, 1, 0], kd || k); cw([X0 + u - a, h0, CY + v - a], [X0 + u + a, h0, CY + v - a], [X0 + u + a, h0, CY + v + a], [X0 + u - a, h0, CY + v + a], [0, -1, 0], mn(k, 0.6)); }
   function osmio(u, v, a, f, od) { for (var i = 0; i < 8; i++) { var b = (od || 0) + i * PI / 4; f(F(u + Math.cos(b) * a, v + Math.sin(b) * a, b), a * 0.41421, i, b); } }
@@ -118,16 +118,16 @@
   /* górne piętro wieży i hełm z 1997 r. */
   function zwis(t) { return 320.6 + 8 * Math.pow(Math.abs(2 * t - 1), 2.2); }
   /* mała sterczyna korony: ceglany słupek i biały szpic; a = połowa grubości */
-  function sterczynka(p, a, h, H) { kwadrat(p[0] - X0, p[2] - CY, a, function (f) { var b = a * 1.55, g = p[1] + h; pl(f, -a, a, p[1], g, 0, GO, CE, 10, 10 + a * 2, 40, 40 + h); tr(P(f, -b, b - a, g), P(f, b, b - a, g), [p[0], g + H, p[2]], N(f, 0, 0.4, 1), uv(ST, 0, 14), uv(ST, 5, 14), uv(ST, 2.5, 36), K1); }); }
+  function sterczynka(p, a, h, H) { kwadrat(p[0] - X0, p[2] - CY, a, function (f) { var b = a * 1.55, g = p[1] + h; pl(f, -a, a, p[1], g, 0, GO, CE, 10, 10 + a * 2, 40, 40 + h); tr(P(f, -b, b - a, g), P(f, b, b - a, g), [p[0], g + H, p[2]], N(f, 0, 0.4, 1), uv(ST, 0, 14), uv(ST, 5, 14), uv(ST, 2.5, 36), [0.98, 0.94, 0.86]); }); }
   function helm(s) {
     var v = s * TV, i; plyta(TU, v, 32.6, 230, 233.4, K1, 1, OLOW); kwadrat(TU, v, 31, function (f) { [-1, 1].forEach(function (z) { pl(f, 0, z * 31, 233, 313.4, 0, GO, WG, 0, 31, 233, 313); }); }); plyta(TU, v, 33.6, 313, 317.2, [0.2, 0.21, 0.23], 0, OLOW);
     kwadrat(TU, v, 32, function (f) { // korona: na narożach wyższe sterczyny, między nimi po pięć mniejszych i zwisające łańcuchy
-      for (var k = 0, d = 64 / 6; k < 6; k++) { var u = -32 + k * d; sterczynka(P(f, u, 0, 317.2), k ? 1.1 : 1.6, k ? 11 : 13.4, k ? 8 : 11); for (var j = 0; j < 4; j++) { var a = j / 4, b = a + 0.25; cw(P(f, u + a * d, 0, zwis(a) - 0.4), P(f, u + b * d, 0, zwis(b) - 0.4), P(f, u + b * d, 0, zwis(b) + 0.4), P(f, u + a * d, 0, zwis(a) + 0.4), N(f, 0, 1, 0), [0.5, 0.42, 0.32]); } } // łańcuchy tylko od zewnątrz: drugą stronę zasłania taras
+      for (var k = 0, d = 64 / 6; k < 6; k++) { var u = -32 + k * d; sterczynka(P(f, u, 0, 317.2), k ? 1 : 1.45, k ? 10.6 : 13, k ? 7.6 : 10.4); for (var j = 0; j < 4; j++) { var a = j / 4, b = a + 0.25; cw(P(f, u + a * d, 0, zwis(a) - 0.4), P(f, u + b * d, 0, zwis(b) - 0.4), P(f, u + b * d, 0, zwis(b) + 0.4), P(f, u + a * d, 0, zwis(a) + 0.4), N(f, 0, 1, 0), [0.5, 0.42, 0.32]); } } // łańcuchy tylko od zewnątrz: drugą stronę zasłania taras
     });
     /* hełm: ostrosłup kwadratowy przenikający się z drugim, obróconym o 45°, dlatego jego ścianki są na przemian jasne i ciemne */
-    var a = 17.6, b = 23.9, H0 = 317.2, H1 = 487, H2 = 449, a2 = a * (H1 - H2) / (H1 - H0), K = [1, 1, 1];
+    var a = 17.6, b = 23.9, H0 = 317.2, H1 = 509, H2 = 466, a2 = a * (H1 - H2) / (H1 - H0), K = [1, 1, 1];
     kwadrat(TU, v, 0, function (f) { [-1, 1].forEach(function (z) { tr(P(f, 0, a, H0), P(f, z * a, a, H0), P(f, 0, 0, H1), N(f, 0, 1, 0.1), uv(HE, 0, 0), uv(HE, z * 15.8, 0), uv(HE, 0, 188), K); tr(P(f, z * (b - a), a, H0), P(f, 0, b, H0), P(f, 0, a2 + 0.3, H2), N(f, z, 1, 0.1), uv(HE, z * 7, 0), uv(HE, 0, 0), uv(HE, 0, 149), K); }); });
-    var x = X0 + TU, y = CY + v; for (i = 0; i < 4; i++) { var c = i * PI / 2 + PI / 4, d = c + PI / 2; cw([x + Math.cos(c) * 0.9, 482, y + Math.sin(c) * 0.9], [x + Math.cos(d) * 0.9, 482, y + Math.sin(d) * 0.9], [x + Math.cos(d) * 0.5, 516, y + Math.sin(d) * 0.5], [x + Math.cos(c) * 0.5, 516, y + Math.sin(c) * 0.5], [Math.cos(c + PI / 4), 0, Math.sin(c + PI / 4)], [0.35, 0.36, 0.4]); } kula([x, 494.6, y], 2.4, [0.3, 0.3, 0.33]); [1, -1].forEach(function (z) { pl(F(TU, v, z > 0 ? PI : 0), -5.8, 5.8, 507.6, 509, 0.4, [0.4, 0.41, 0.45]); });
+    var x = X0 + TU, y = CY + v; for (i = 0; i < 4; i++) { var c = i * PI / 2 + PI / 4, d = c + PI / 2; cw([x + Math.cos(c) * 0.9, 504, y + Math.sin(c) * 0.9], [x + Math.cos(d) * 0.9, 504, y + Math.sin(d) * 0.9], [x + Math.cos(d) * 0.5, 538, y + Math.sin(d) * 0.5], [x + Math.cos(c) * 0.5, 538, y + Math.sin(c) * 0.5], [Math.cos(c + PI / 4), 0, Math.sin(c + PI / 4)], [0.35, 0.36, 0.4]); } kula([x, 516.6, y], 2.4, [0.3, 0.3, 0.33]); [1, -1].forEach(function (z) { pl(F(TU, v, z > 0 ? PI : 0), -5.8, 5.8, 529.6, 531, 0.4, [0.4, 0.41, 0.45]); });
   }
   /* bliźniacze okna dzwonnicy z białymi ramami i żaluzjami; u = oś */
   function blizniaki(f, u, v) { [-5.8, 5.8].forEach(function (d) { pl(f, u + d - 4.1, u + d + 4.1, 194.4, 221.4, v, K1, BZ, -4.1, 4.1, 0, 27); }); }
@@ -197,7 +197,7 @@
 
   /* ramię transeptu: rozeta, portal, szczyt, narożne wieżyczki */
   function ramie(s) {
-    var f = bok(s, TS), c = s * TC, W = 45.75, n = N(f, 0, 1, 0), z, i, j; function rz(a, r) { return [P(f, c + Math.cos(a) * r * 1.19, 0.6, 143 + Math.sin(a) * r * 1.19), uv(SR, Math.abs(Math.cos(a) * r) / SZF, 135.6 + Math.sin(a) * r)]; }
+    var f = bok(s, TS), c = s * TC, W = 45.75, n = N(f, 0, 1, 0), z, i, j; function rz(a, r) { return [P(f, c + Math.cos(a) * r * 1.19, 0.6, 143 + Math.sin(a) * r * 1.19), uv(SR, Math.abs(Math.cos(a) * r), 135.6 + Math.sin(a) * r)]; }
     cokol(f, c - W, c - 10.6); cokol(f, c + 10.6, c + W); [[c - W, c], [c, c + W]].forEach(function (t, k) { ceg(f, t[0], t[1], PR, 79, 0); ceg(f, t[0], t[1], 83, 167, 0); pl(f, k ? c : c - 37, k ? c + 37 : c, 165.6, 175, 0.2, K1, FR, 0, 37, 1, 10); });
     for (i = 0; i < 16; i++) { var A = rz(i * PI / 8, 18.8), B = rz((i + 1) * PI / 8, 18.8), O = rz(0, 0); tr(O[0], A[0], B[0], n, O[1], A[1], B[1], K1); }
     pas(f, c - 37, c + 37, 79, 1.4, 9, 13); pas(f, c - 37, c + 37, 174.6, 1.6, 9, 13); pl(f, c - 37, c + 37, 181.4, 181.4, [2, -4], CIE); ceg(f, c - 38, c + 38, 181, 197, -3, CK, 0, 181); szczyt({ x: f.x - 2.8 * f.nx, y: f.y - 2.8 * f.ny, nx: f.nx, ny: f.ny }, c, 196.5); portal(f, c, 1.6, 0.735); [-9, 0, 9].forEach(function (d) { pl(f, c + d - 2.7, c + d + 2.7, 101, 119, 0.5, K1, WI, -5, 5, 0, 20.5); });
@@ -345,13 +345,13 @@
   }
 
   function rozeta(x, e, K) { // środek (0, 135,6), promień 15,4: osiem szprych, osiem płatków
-    var H = 135.6, i; function zw(c) { c.scale(1 / SZF, 1); } pole(x, SR, function () { zw(x); kolo(x, 0, H, 18.8, '#7a3b2a'); kolo(x, 0, H, 18.2, '#a65a42'); for (i = 0; i < 64; i++) { x.save(); x.translate(0, H); x.rotate(i / 64 * 6.2832); x.fillStyle = i % 2 ? '#974d37' : '#b0664f'; x.fillRect(16.4, -0.7, 1.8, 1.3); x.restore(); } kolo(x, 0, H, 16.9, 'rgba(60,20,14,.55)', 0.45); kolo(x, 0, H, 16.4, BL0); });
+    var H = 135.6, i; pole(x, SR, function () { kolo(x, 0, H, 18.8, '#7a3b2a'); kolo(x, 0, H, 18.2, '#a65a42'); for (i = 0; i < 64; i++) { x.save(); x.translate(0, H); x.rotate(i / 64 * 6.2832); x.fillStyle = i % 2 ? '#974d37' : '#b0664f'; x.fillRect(16.4, -0.7, 1.8, 1.3); x.restore(); } kolo(x, 0, H, 16.9, 'rgba(60,20,14,.55)', 0.45); kolo(x, 0, H, 16.4, BL0); });
     function na(r, a) { return [Math.cos(a) * r, H + Math.sin(a) * r]; }
-    function grupa(kol, f) { oba(x, e, SR, function () { zw(x); zw(e); szklo(x, e, K, [0, H - 16, 16, H + 16], function (c) { for (i = 0; i < 8; i++) f(c, i * PI / 4); }, kol, 1); }); }
-    grupa('#e8b23a', function (c, a) { var b = a + PI / 8, p = na(2.1, b), q = na(5.2, b - 0.2), r = na(5.2, b + 0.2); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.lineTo(r[0], r[1]); c.closePath(); [-0.2, 0, 0.2].forEach(function (d) { var s = na(d ? 5.4 : 5.9, b + d); c.moveTo(s[0] + 0.85, s[1]); c.arc(s[0], s[1], 0.85, 0, 6.3); }); });
-    grupa('#3f7ae0', function (c, a) { [-0.215, 0.215].forEach(function (d) { var p = na(11.1, a + d); lisc(c, p[0], p[1], 2.7, 1.5, a - d * 0.6); }); });
-    grupa('#d83a2c', function (c, a) { var p = na(9.1, a); lisc(c, p[0], p[1], 1.5, 0.85, a); var b = a + PI / 8, s = na(12.5, b), t = na(14.3, b - 0.1), u = na(14.3, b + 0.1); c.moveTo(s[0], s[1]); c.lineTo(t[0], t[1]); c.lineTo(u[0], u[1]); c.closePath(); });
-    pole(x, SR, function () { zw(x); for (i = 0; i < 8; i++) { x.save(); x.translate(0, H); x.rotate(i * PI / 4); x.strokeStyle = 'rgba(110,98,84,.55)'; x.lineWidth = 0.28; x.beginPath(); x.moveTo(1, 0.5); x.lineTo(6.6, 0.5); x.moveTo(1, -0.5); x.lineTo(6.6, -0.5); x.stroke(); x.restore(); } kolo(x, 0, H, 0.6, '#33424f'); });
+    function grupa(kol, f) { oba(x, e, SR, function () { szklo(x, e, K, [0, H - 16, 16, H + 16], function (c) { for (i = 0; i < 8; i++) f(c, i * PI / 4); }, kol); }); }
+    grupa('#e8b23a', function (c, a) { var b = a + PI / 8, p = na(1.7, b), q = na(5.3, b - 0.26), r = na(5.3, b + 0.26); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.lineTo(r[0], r[1]); c.closePath(); [-0.2, 0, 0.2].forEach(function (d) { var s = na(d ? 5.4 : 6, b + d); c.moveTo(s[0] + 0.95, s[1]); c.arc(s[0], s[1], 0.95, 0, 6.3); }); });
+    grupa('#3f7ae0', function (c, a) { [-0.21, 0.21].forEach(function (d) { var p = na(11.2, a + d); lisc(c, p[0], p[1], 3.1, 1.72, a - d * 0.6); }); });
+    grupa('#d83a2c', function (c, a) { var p = na(8.8, a); lisc(c, p[0], p[1], 1.5, 0.8, a); var b = a + PI / 8, s = na(12.3, b), t = na(14.6, b - 0.12), u = na(14.6, b + 0.12); c.moveTo(s[0], s[1]); c.lineTo(t[0], t[1]); c.lineTo(u[0], u[1]); c.closePath(); });
+    pole(x, SR, function () { for (i = 0; i < 8; i++) { x.save(); x.translate(0, H); x.rotate(i * PI / 4); x.strokeStyle = 'rgba(110,98,84,.55)'; x.lineWidth = 0.28; x.beginPath(); x.moveTo(1, 0.5); x.lineTo(6.6, 0.5); x.moveTo(1, -0.5); x.lineTo(6.6, -0.5); x.stroke(); x.restore(); } kolo(x, 0, H, 0.6, '#33424f'); });
   }
 
   function maluj(x, e, K) {
@@ -470,9 +470,9 @@
 
   /* ---------- kolizje: bryły równoległe do osi, skosy z kilku kawałków ---------- */
   function plan(B) {
-    function mu(a, b, c, d, h) { B.mur(X0 + a, CY + c, b - a, d - c, h); } function dwa(a, b, c, d, h) { mu(a, b, c, d, h); mu(a, b, -d, -c, h); } function fas(a, b, c, d, h) { dwa(a, b, c * SZF, d * SZF, h); } // c, d = odległości od osi kościoła, po obu stronach
-    mu(-60, 0, -104 * SZF, 104 * SZF, PR); mu(0, 62, -38.7 * SZF, 38.7 * SZF, 192); mu(62, 552, -42, 42, 236); // schody, środek fasady, nawa z prezbiterium
-    fas(0, 62, 38.7, 97, 316); fas(14, 44, 54, 84, 430); fas(0, 9.3, 97, 118, 60); fas(19.4, 56.6, 97, 110, 193); fas(24.5, 51.5, 110, 116, 193); fas(29, 47, 116, 120.6, 193); // wieże, hełmy, wieżyczki schodów
+    function mu(a, b, c, d, h) { B.mur(X0 + a, CY + c, b - a, d - c, h); } function dwa(a, b, c, d, h) { mu(a, b, c, d, h); mu(a, b, -d, -c, h); } // c, d = odległości od osi kościoła, po obu stronach
+    mu(-60, 0, -104, 104, PR); mu(0, 62, -38.7, 38.7, 192); mu(62, 552, -42, 42, 236); // schody, środek fasady, nawa z prezbiterium
+    dwa(0, 62, 38.7, 97, 316); dwa(14, 44, 54, 84, 430); dwa(0, 9.3, 97, 116.4, 62); dwa(19.4, 56.6, 97, 110, 193); dwa(24.5, 51.5, 110, 116, 193); dwa(29, 47, 116, 120.6, 193); // wieże, hełmy, wieżyczki schodów
     dwa(62, 330, 42, 85, 96); NB.slice(0, 6).forEach(function (u) { dwa(u - 4.2, u + 4.2, 85, 101, 80); }); // nawy boczne z filarami
     dwa(330, 421.5, 42, 140, 200); [-41, 41].forEach(function (d) { dwa(TC + d - 4.8, TC + d + 4.8, 140, 153.4, 70); }); [-26.4, 26.4].forEach(function (d) { dwa(TC + d - 2.8, TC + d + 2.8, 140, 148.4, 60); }); dwa(316.6, 330, 129.8, 139.4, 70); dwa(421.5, 434.9, 129.8, 139.4, 70); dwa(TC - 15.9, TC + 15.9, 140, 148.4, 60); // transept
     dwa(421.5, 466, 42, 96, 96); dwa(421.8, 430.2, 96, 112, 80); dwa(462, 474, 96, 104, 80); dwa(465.5, 477, 104, 111, 80); [[466, 476, 91], [476, 486, 82], [486, 496, 73], [496, 507, 63]].forEach(function (k) { dwa(k[0], k[1], 42, k[2], 96); }); dwa(507, 512.5, 42, 63, 70); // kaplice
@@ -490,7 +490,7 @@
     [11000, 11083].forEach(function (x) { lawka(x, 3764, PI / 2); lawka(x, 4208, 1.5 * PI); }); lawka(11268, 4210, 1.5 * PI); lawka(11720, 3768, PI / 2); lawka(11164, 3782, PI / 2); [[11140, 3764], [11144, 4210], [11700, 4204]].forEach(function (k) { B.grat(k[0], k[1], 'kosz'); }); DONICE.forEach(function (d) { B.pien(d[0], d[1]); });
   }
   function rysuj(R) {
-    T = m.T; KSZ = SZF; [-1, 1].forEach(wieza); srodek(); schody(); KSZ = 1; [-1, 1].forEach(function (s) { nawa(s); ramie(s); wschod(s); }); sygnaturka(); otoczenie(R);
+    T = m.T; [-1, 1].forEach(function (s) { wieza(s); nawa(s); ramie(s); wschod(s); }); srodek(); sygnaturka(); schody(); otoczenie(R);
   }
 
   m = Czestochowa.dodaj({ id: 'katedra', nazwa: 'Archikatedra Świętej Rodziny', pola: 1, widok: { x: X0 - 190, y: CY, r: 80 }, plan: plan, maluj: maluj, rysuj: rysuj });

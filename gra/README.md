@@ -2,7 +2,8 @@
 
 Gra na telewizor i telefony w stylu gier o wielkim mieście: kradzione auta, zlecenia,
 policja z gwiazdkami. Obraz 3D zza pleców jest na telewizorze, telefony są padami.
-Od 1 do 10 osób, bez kont i instalowania. Miasto, postacie, muzyka i nazwy są własne.
+Od 1 do 6 osób (technicznie do 10), bez kont i instalowania. Miasto, postacie, muzyka i nazwy są
+własne, a w skałach za ulicą Skarpową jest tunel, o którym nikt w mieście nie mówi głośno.
 
 ## Jak grać
 
@@ -22,15 +23,16 @@ Program wypisze adres, który trzeba otworzyć na telewizorze.
 - **Fabuła:** 15 misji dla babci Haliny i spółki, wszyscy grają razem. Gra zapisuje się na
   telewizorze, w poczekalni jest „Gram dalej". Postacie same dzwonią na telefony graczy: zapraszają
   po zlecenie (GPS prowadzi na miejsce), proponują zakłady, a babcia pyta o szalik w środku pościgu.
-  Nieodebrane czekają w menu telefonu i można oddzwonić.
+  Nieodebrane czekają w menu telefonu i można oddzwonić. Nieudaną misję można powtórzyć od ostatniego
+  etapu, a między misjami trafiają się wydarzenia: konwój, wyścig, deszcz monet, demolka.
 - **Rywalizacja:** 5, 8 albo 12 minut, każdy na siebie, wygrywa największa kasa. Dochodzą
   wydarzenia, a w ostatniej minucie wypłaty liczą się podwójnie. Kto gra sam, dostaje trzech
   rywali z komputera; gospodarz może ustawić na telefonie od 0 do 3, także przy większej ekipie.
 
 W obu: auta, motory, autobus, łódź i śmigłowiec, broń, sklepy, biznesy do kupienia, kursy
-taksówką, dostawczakiem, karetką i skuterem, cztery stacje radiowe, dzień i noc, deszcz,
-30 ukrytych krasnali. Policja ma pięć poziomów. Zgubisz ją, uciekając, przemalowując auto
-w lakierni albo zmieniając ciuchy.
+taksówką, dostawczakiem, karetką i skuterem, napady na sklepy, cztery stacje radiowe, dzień i noc,
+deszcz, 30 ukrytych krasnali. Policja ma pięć poziomów. Zgubisz ją, wyjeżdżając z okręgu
+poszukiwań na mapce, przemalowując auto w lakierni albo zmieniając ciuchy.
 
 ## Pad
 
@@ -72,13 +74,20 @@ w lakierni albo zmieniając ciuchy.
   Druga karta z grą na tym samym telewizorze przejmuje ją, a pierwsza czeka na OK.
 - Przeglądarka bez `navigator.wakeLock` (albo zwykłe http) dostaje w tle mały niemy film, żeby
   telewizor nie włączył wygaszacza.
+- Ukryta dolina za tunelem: `czestochowa.js` (teren, ulice, pielgrzymi, pocztówki) i po jednym pliku
+  na budowlę w `cz/`. Wjazd do doliny odkrywa ją na mapie.
+- `?obraz=1` do `?obraz=6` w adresie ustawia na stałe jakość obrazu (1 najlepsza). Bez tego gra
+  dobiera ją sama po czasie rysowania klatki.
 - Kod strony TV trzyma się składni i CSS-a z Chromium 68, bo takie są starsze telewizory.
 - Po zmianie plików podbij `?v=` w `index.html`.
 
 ## Testy
 
 - `node narzedzia/test-swiat.mjs`: boty grają rywalizację i przechodzą wszystkie misje;
-  z dopiskiem `rywale` człowiek-bot gra z rywalami z komputera.
+  z dopiskiem `rywale` człowiek-bot gra z rywalami z komputera. `PONOW=1` przed `misja <id>`: bot na
+  każdym etapie raz przegrywa i wraca do ostatniego punktu.
+- `node narzedzia/test-dolina.mjs`: wjazd do doliny, przejezdność ulic, pielgrzymi w ruchu o każdej porze,
+  pocztówki i zapis.
 - `node narzedzia/test-rozmowy.mjs`: kto i kiedy dzwoni, odstępy między telefonami, cisza w scenkach
   i w Rywalizacji, zapis i odczyt.
 - `node narzedzia/test-tv.mjs <scenariusz>`: przeglądarka z telewizorem i telefonami.

@@ -332,9 +332,9 @@
   }
   /* Lipa z Alej: smukły pień i jajowata korona. Gładki rdzeń oblepiają kępki liści: zwisają, łapią słońce i rozbijają obrys.
      Siatka rzeczy, które rozpływają się przed kamerą. */
-  var KORONA = [[18.5, 4.4], [23.5, 10.8], [31, 14], [40, 13.4], [49, 9.4], [55, 4]];
+  var KORONA = [[18.5, 4.8], [23, 10.8], [30.5, 14], [40, 13.7], [49, 10.4], [55, 5.2]];
   function lipa(R, x, y, i) {
-    var l = R.l, m = 0.97 + l() * 0.08, sz = 0.95 + l() * 0.09, u = l() * 6.28, KEP = i % 3 ? 3 : 4, N = 8, w, j, a, k, K = [['#34522a', '#58803c', '#8cab52'], ['#38562a', '#61863c', '#98b157'], ['#33502c', '#527a3a', '#84a650']][i % 3].map(R.rgb), G = [x, 58 * m, y], D = [x, 17.4 * m, y];
+    var l = R.l, m = 0.97 + l() * 0.08, sz = 0.95 + l() * 0.09, u = l() * 6.28, KEP = i % 3 ? 3 : 4, N = 8, w, j, a, k, K = [['#2f4a28', '#4f7036', '#7d984a'], ['#334d28', '#587636', '#899e4e'], ['#2e482a', '#4a6b36', '#76934a']][i % 3].map(R.rgb), G = [x, 57.2 * m, y], D = [x, 17.4 * m, y];
     function ton(t) { t = Math.max(0, Math.min(1.999, t * 2)); var A = K[Math.floor(t)], B = K[Math.floor(t) + 1]; t %= 1; return [0, 1, 2].map(function (q) { return A[q] + (B[q] - A[q]) * t; }); }
     function prom(h, a) { h = Math.max(19, Math.min(55, h / m)); for (j = 0; j < KORONA.length - 2 && h > KORONA[j + 1][0]; j++); var A = KORONA[j], B = KORONA[j + 1], t = (h - A[0]) / (B[0] - A[0]); return (A[1] + (B[1] - A[1]) * t) * sz * (1 + 0.11 * Math.cos((a - u) * KEP + h * 0.05)); }
     R.cienkie(x, y); R.profil(x, y, [[0, 2], [3.6, 1.25], [24, 1.05]], 5, '#6f6152', u, true);
