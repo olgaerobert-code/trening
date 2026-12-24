@@ -1,7 +1,8 @@
 /* Jasna Góra: wieża, bazylika, Kaplica Cudownego Obrazu, Pokoje Królewskie z basztami, wirydarz i dziedziniec przed kruchtą.
    Wieża stoi dokładnie na osi Alej (y = 2960) i zamyka widok; bazylika przed nią jest przesunięta trochę na południe,
    tak jak naprawdę, dlatego z Alej widać tarczę zegara obok sygnaturki.
-   Układ jest odbity w lustrze względem prawdziwego, bo tutaj Aleje dochodzą od zachodu.
+   W tym pliku układ jest rozrysowany na odwrót (skrzydła na północy, kaplica z cebulastym hełmem na południu); pole lustro każe grze
+   odbić całość względem osi Alej, tak że patrząc od Alej wszystko stoi po tych stronach, co naprawdę.
    Proporcje wieży są zdjęte ze zdjęć: rzut 4 : 3 (szersze boki patrzą na Aleje), od ośmioboku w górę kwadrat; 8,75 jednostki to metr. */
 (function () {
   var WX = 11716, OS = 2960, OB = 2975, FX = 11328, SX = 11490, PI = Math.PI; // środek wieży, oś Alej, oś bazyliki, lico fasady, sygnaturka
@@ -29,7 +30,7 @@
   var LAT = [[11436, 3122], [11690, 3122], [11500, 3218], [11620, 3218], [11318, 2790], [11620, 2722]], KULE = [[11506, 3112], [11614, 3112], [11450, 3104], [11672, 3104], [11420, 3196], [11714, 3186]];
 
   Czestochowa.dodaj({
-    id: 'klasztor', nazwa: 'Jasna Góra', pola: 2, widok: { x: 11000, y: OS, r: 90 },
+    id: 'klasztor', nazwa: 'Jasna Góra', pola: 2, lustro: [T.zegar, T.slo, T.obr], widok: { x: 11000, y: OS, r: 90 },
     plan: function (B) {
       SCIANY.forEach(function (m) { B.mur(m[0], m[1], m[2], m[3], m[4]); }); B.bruk(11310, 2640, 11800, 3240);
       LAT.forEach(function (l) { B.lampa(l[0], l[1], 0, 0.1); }); KULE.forEach(function (k) { B.slup(k[0], k[1]); });

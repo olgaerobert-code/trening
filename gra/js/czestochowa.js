@@ -32,8 +32,8 @@ var Czestochowa = (function () {
 
   /* pocztówki: miejsce na mapie, zdjęcie ([x, y, wys., na co patrzy: x, y, wys., kąt widzenia]) i jedno prawdziwe zdanie */
   var KARTKI = [
-    { id: 'klasztor', x: 11000, y: 2960, foto: [10912, 2872, 76, 11690, 2968, 306, 64], fakt: 'Na iglicy wieży siedzi kruk z bochenkiem chleba. Rozpiętość jego skrzydeł to 170 cm.' },
-    { id: 'mury', x: 11560, y: 3470, foto: [10985, 3570, 250, 11470, 3010, 70, 58], fakt: 'W 1655 roku Szwedzi oblegali tę twierdzę, ale jej nie zdobyli i 27 grudnia odstąpili.' },
+    { id: 'klasztor', x: 11000, y: 2960, foto: [10912, 3048, 76, 11690, 2952, 306, 64], fakt: 'Na iglicy wieży siedzi kruk z bochenkiem chleba. Rozpiętość jego skrzydeł to 170 cm.' },
+    { id: 'mury', x: 11560, y: 2450, foto: [10985, 2350, 250, 11470, 2910, 70, 58], fakt: 'W 1655 roku Szwedzi oblegali tę twierdzę, ale jej nie zdobyli i 27 grudnia odstąpili.' },
     { id: 'stadion', x: 9800, y: 1943, foto: [9560, 2190, 170, 9760, 1880, 10, 60], fakt: 'Raków wrócił tu wiosną 2021 roku, a dwa lata później został mistrzem Polski.' },
     { id: 'ratusz', x: 10050, y: 2890, foto: [9984, 2868, 36, 9992, 2560, 104, 60], fakt: 'Stanął w pół drogi między Starą i Nową Częstochową, które w 1826 roku połączono w jedno.' },
     { id: 'jakub', x: 10050, y: 3245, foto: [10034, 3200, 56, 10050, 3400, 80, 66], fakt: 'Zbudowany w 1872 roku jako cerkiew. Katolickim kościołem jest od I wojny światowej.' },

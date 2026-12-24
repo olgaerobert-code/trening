@@ -39,7 +39,8 @@
   var HG = 150; // wierzch gzymsu bramy
 
   var M = {
-    id: 'mury', nazwa: 'Wały jasnogórskie', pola: 1, widok: { x: BX, y: 3470, r: 70 },
+    id: 'mury', nazwa: 'Wały jasnogórskie', pola: 1, lustro: [T.ban, T.ik].concat(ST.map(function (s, n) { return [T.nr[0] + n % 4 * 28, T.nr[1] + (n >> 2) * 16, 28, 16]; })), // rozrysowane na odwrót, jak klasztor.js; tu wycinki z napisami i obrazem
+    widok: { x: BX, y: 3470, r: 70 },
     plan: function (B) {
       var yy = [2432, 2446, 2460, 2474, 2500, 2526, 2552, 2572, 2592], i;
       function lawka(x, y, k) { B.grat(x, y - (x * 7 + y) % 6 + k, 'lawka'); } // ławkę obraca gra według współrzędnych
