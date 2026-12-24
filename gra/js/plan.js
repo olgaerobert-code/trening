@@ -274,6 +274,9 @@ var Plan = (function () {
   (function () { var a = 4 * NX + 11, b = wezly.length, c = [a, wezD(0, 2), wezD(0, 3)]; wezly.push({ x: Cz.X[0], y: DOL.T, i: 100, j: 100, s: [], g: c, n: b }); c.forEach(function (n) { wezly[n].g = [b]; }); })();
   for (k = drzewa.length - 1; k >= 0; k--) if (drzewa[k].x > X[NX - 1] && Math.abs(drzewa[k].y - DOL.T) < 210) zetnij(drzewa.splice(k, 1)[0]);
   function zetnij(o) { for (var q in siatka) { var i = siatka[q].d.indexOf(o); if (i >= 0) siatka[q].d.splice(i, 1); } } // z rysunku i z kolizji
+  /* podwórko za blokiem babci: pranie Kasi (misja „Wielkie pranie”), poza losowaniem miasta */
+  for (k = drzewa.length - 1; k >= 0; k--) if (Math.hypot(drzewa[k].x - 1983, drzewa[k].y - 2785) < 6) zetnij(drzewa.splice(k, 1)[0]); // drzewo w samej bramie
+  [[1870, 2560], [1905, 2720], [2120, 2560], [2095, 2720]].forEach(function (q, n) { graty.push({ x: q[0], y: q[1], t: 'sznur', kr: n % 2 ? Math.PI / 2 : 0.001 }); }); [[2030, 2716], [1968, 2722], [2042, 2700], [1830, 2715]].forEach(function (q, n) { graty.push({ x: q[0], y: q[1], t: 'stos', kr: n * 1.7 + 0.1 }); });
   /* zamknięty tunel: zapora, przez którą da się przejechać */
   for (k = 0; k < 5; k++) graty.push({ x: 8486, y: DOL.T - 72 + k * 36, t: 'zapora', kr: Math.PI }); for (k = 0; k < 4; k++) graty.push({ x: 8462, y: DOL.T - 54 + k * 36, t: 'pacholek' });
   var AZ = Cz.kwartal('Jasna Góra'); function azyl(x, y) { return x > AZ.x - 34 && x < AZ.x2 + 34 && y > AZ.y - 34 && y < AZ.y2 + 34; } // na Jasnej Górze się nie strzela

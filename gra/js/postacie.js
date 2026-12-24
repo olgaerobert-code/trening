@@ -19,6 +19,7 @@ var Postacie = (function () {
   };
   /* osoby z fabuły: tylko portret, gdy dzwonią (gracz ich nie wybiera); barwy jak ich modele w misje.js */
   var F = {
+    kasia: { n: 'Kasia', k: '#ffd23a', s: '#2f7fb8', c: '#f0c0a0', w: '#d8482a', f: 'afro', sz: 1, t: '#7a2fa0', kol: 1, krz: 1 }, // krz: na każdym portrecie krzyczy
     halina: { n: 'Babcia Halina', k: '#e58ab8', s: '#6a4a7a', c: '#f0c8aa', w: '#dedee6', f: 'kok', sz: 1.12, t: '#1fb5a8', ok: 1, kol: 1 },
     zdzich: { n: 'Zdzich', k: '#e0701a', s: '#2c4a6e', c: '#d99a70', w: '#5a3a22', f: 'czapka', cz: '#2c4a6e', sz: 1.15, t: '#f5c21a', br: 'broda' },
     mietek: { n: 'Wujek Mietek', k: '#f4f1ea', s: '#3a3d46', c: '#e0a27a', w: '#3a2a20', f: 'czapka', cz: '#c8372a', sz: 1.25, t: '#6fa84a', br: 'wasy' },
@@ -62,12 +63,12 @@ var Postacie = (function () {
     x += d('M' + (51 - 40 * q.sz) + ' 100c1-15 12-22 27-24l12-5 13 5c15 2 26 9 28 24z', q.k) + d('M57 74l7 2c15 2 26 9 28 24H60z', kz) + (q.pas ? lin('M20 99c1-10 5-15 12-18M82 99c-1-10-5-15-12-18', 2.4, q.pas) : '');
     x += d('M42 62h18v14c-4 6-14 6-18 0z', sz) + d('M39 76l12 7 12-7 3 4-15 12-15-12z', cien(q.k, 0.2));
     x += d('M27 44c-4-1-5 8 1 11zM75 44c4-1 5 8-1 11z', sz) + d('M29 38c0-15 9-21 22-21s22 6 22 21c0 20-6 33-22 33S29 58 29 38z', sk) + d('M56 17c11 2 17 8 17 21 0 20-6 33-22 33 5-4 9-9 9-18 0-13-5-20-4-36z', sz) + d('M34 47c2 4 6 6 9 5-2 4-8 3-9-5z', sj);
-    x += lin(s ? 'M36 38l9-3M66 38l-9-3' : r ? 'M36 34c3-2 7-2 9 0M57 34c3-2 7-2 9 0' : 'M36 36l9 1M66 36l-9 1', 3, cien(q.w, -0.45));
+    x += lin(q.krz ? 'M35 33l10 4M67 33l-10 4' : s ? 'M36 38l9-3M66 38l-9-3' : r ? 'M36 34c3-2 7-2 9 0M57 34c3-2 7-2 9 0' : 'M36 36l9 1M66 36l-9 1', 3, cien(q.w, -0.45));
     if (q.ok) x += d('M33 39h16l-1 8c-1 3-13 3-14 0zM53 39h16l-1 8c-1 3-13 3-14 0z', K) + lin('M31 40h39', 2) + lin('M37 42l5 3M57 42l5 3', 1.8, '#9fd4ff');
     else x += (r ? lin('M37 43c2-3 6-3 8 0M57 43c2-3 6-3 8 0', 2.8) : d('M36 42c3-3 7-3 9 0-2 3-7 3-9 0zM57 42c2-3 6-3 9 0-2 3-7 3-9 0z', '#fff') + '<circle cx="41" cy="42" r="1.9" fill="' + K + '"/><circle cx="61.500" cy="42" r="1.9" fill="' + K + '"/>');
     x += d('M51 42l4 9c-2 2-5 2-8 0z', sz);
     if (q.br === 'broda') x += d('M31 48c1 17 8 25 20 25s19-8 20-25c-3 5-5 8-9 8-4-3-18-3-22 0-4 0-7-3-9-8z', cien(q.w, -0.2));
-    x += r ? d('M42 57c6 2 12 2 18 0-1 7-5 9-9 9s-8-2-9-9z', '#7a1420') + d('M43 57c6 2 11 2 16 0l-1 3c-5 1-9 1-14 0z', '#fff') : s ? lin('M44 62c4-3 10-3 14 0', 2.6, '#7a2a2a') : lin('M44 60c4 2 9 2 14-1', 2.6, '#7a2a2a');
+    x += q.krz ? d('M41 55c5-3 15-3 20 0 1 10-3 15-10 15s-11-5-10-15z', '#7a1420') + d('M43 55c5-2 11-2 16 0l-1 3c-5 1-9 1-14 0z', '#fff') + d('M46 67c2-4 8-4 10 0-3 3-7 3-10 0z', '#e0607a') + lin('M81 48l9-4M82 56h10M81 64l9 4', 2.6, '#fff') : r ? d('M42 57c6 2 12 2 18 0-1 7-5 9-9 9s-8-2-9-9z', '#7a1420') + d('M43 57c6 2 11 2 16 0l-1 3c-5 1-9 1-14 0z', '#fff') : s ? lin('M44 62c4-3 10-3 14 0', 2.6, '#7a2a2a') : lin('M44 60c4 2 9 2 14-1', 2.6, '#7a2a2a');
     if (q.br === 'wasy') x += d('M38 57c4-5 10-5 13-3 3-2 9-2 13 3-5 1-9 1-13-1-4 2-8 2-13 1z', cien(q.w, -0.25));
     x += wlosyPrzod(q); if (q.kol) x += '<circle cx="28" cy="57" r="2.600" fill="none" stroke="#ffd23a" stroke-width="1.8"/><circle cx="74" cy="57" r="2.600" fill="none" stroke="#ffd23a" stroke-width="1.8"/>';
     return x + '</svg>';

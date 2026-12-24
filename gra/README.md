@@ -20,8 +20,9 @@ Program wypisze adres, który trzeba otworzyć na telewizorze.
 
 ## Tryby
 
-- **Fabuła:** 15 misji dla babci Haliny i spółki, wszyscy grają razem. Gra zapisuje się na
-  telewizorze, w poczekalni jest „Gram dalej". Postacie same dzwonią na telefony graczy: zapraszają
+- **Fabuła:** 16 misji dla babci Haliny i spółki, wszyscy grają razem. Pierwsza to „Wielkie pranie"
+  dla Kasi, która co chwilę dzwoni i krzyczy; jej telefony odbierają się same, a kto rozłączy ją trzy
+  razy z rzędu, ma chwilę spokoju. Gra zapisuje się na telewizorze, w poczekalni jest „Gram dalej". Postacie same dzwonią na telefony graczy: zapraszają
   po zlecenie (GPS prowadzi na miejsce), proponują zakłady, a babcia pyta o szalik w środku pościgu.
   Nieodebrane czekają w menu telefonu i można oddzwonić. Nieudaną misję można powtórzyć od ostatniego
   etapu, a między misjami trafiają się wydarzenia: konwój, wyścig, deszcz monet, demolka.
