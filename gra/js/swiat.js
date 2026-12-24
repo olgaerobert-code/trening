@@ -44,7 +44,7 @@ var Swiat = (function () {
     zupa: { n: 'Gorąca zupa', co: 0.9, dm: 24, ile: 4, cena: 220, rzut: 1, plonie: 1 },
     fajer: { n: 'Fajerwerk', co: 1.2, dm: 95, zas: 900, v: 620, ile: 4, cena: 600, rakieta: 1, mag: 1, prz: 1.2, od: 3, rozp: 0 }
   };
-  var KOLEJ = Object.keys(BRON), KOLORY = ['#ff5a47', '#4fa3ff', '#ffd23a', '#6fdc6a', '#ff8ad1', '#ff9a3a', '#9d8cff', '#4fe0d0', '#f4f1ea', '#c98a5a'];
+  var KOLEJ = Object.keys(BRON), KOLORY = ['#ff5a47', '#4fa3ff', '#6fdc6a', '#ff8ad1', '#ff9a3a', '#9d8cff', '#4fe0d0', '#f4f1ea', '#c98a5a', '#ffd23a']; // żółty na końcu, bo tak samo wygląda cel na mapie
 
   function los(a, b) { return a + Math.random() * (b - a); }
   function jeden(t) { return t[Math.floor(Math.random() * t.length)]; }
@@ -319,14 +319,14 @@ var Swiat = (function () {
     /* rywalizacja: rząd na Rynku; fabuła: po obu stronach babci Haliny, twarzą do niej, na tyle daleko od siebie, żeby nikt nie zasłaniał cudzej kamery */
     function start(n) {
       var r = W.tryb === 'rywal', s = P.strefy.filter(function (q) { return q.typ === (r ? 'bank' : 'meta'); })[0], b = n % 2 ? 1 : -1, x, y, k;
-      for (k = 0; k < 60; k++) { x = r ? s.x - 60 + (n % 5) * 34 + los(-6, 6) : s.x - 90 + b * (72 + 64 * (n >> 1) + k * 4); y = r ? s.y - 10 + Math.floor(n / 5) * 26 + los(-6, 6) + k * 2 : s.kw.y2 + 18; if (!P.wBudynku(x, y, 9)) break; } return { x: x, y: y, a: r ? -PI / 2 : b > 0 ? PI : 0 };
+      for (k = 0; k < 60; k++) { x = r ? s.x - 60 + (n % 6 === 5 ? -1 : n % 6) * 34 + los(-6, 6) : s.x - 90 + b * (72 + 64 * (n >> 1) + k * 4); y = r ? s.y - 10 + Math.floor(n / 6) * 26 + los(-6, 6) + k * 2 : s.kw.y2 + 18; if (!P.wBudynku(x, y, 9)) break; } return { x: x, y: y, a: r ? -PI / 2 : b > 0 ? PI : 0 };
     }
     function usunGracza(pid) { var g = gracz(pid); if (!g) return; upusc(g, 'wszystko'); wysadz(g); W.gracze = W.gracze.filter(function (x) { return x !== g; }); Object.keys(W.biznes).forEach(function (n) { if (W.tryb === 'rywal' && W.biznes[n] === pid) delete W.biznes[n]; }); }
     function zgub(g, ile) { ile = Math.floor(Math.min(ile, g.kasa)); if (ile < 1) return; g.kasa -= ile; var n = ogr(Math.ceil(ile / 25), 1, 8), k; for (k = 0; k < n; k++) moneta(g.x, g.y, Math.floor(ile / n) + (k < ile % n ? 1 : 0), 150, g.pid); }
     function moneta(x, y, v, s, czyja) { if (W.monety.length > 160) W.monety.shift(); var a = los(0, 7), q = los(0.4, 1) * (s || 90); W.monety.push({ x: x, y: y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, v: v, t: W.t, czyja: czyja || '' }); }
     function zarob(g, ile, za, st) { ile = Math.round(ile * mn()); g.kasa += ile; info(g, '+' + ile + ' zł' + (za ? '  ' + za : ''), 'kasa'); zd('kasa', g.x, g.y, { pid: g.pid, ile: ile }); if (st) g.st[st] = (g.st[st] || 0) + 1; }
     function rana(g, ile, kto) {
-      if (W.t < g.nietyk || g.stan === 'nie' || W.spokoj || W.scenka) return; ile *= (g.fory ? 0.5 : 1) * (kto && kto.komp && !g.komp ? 0.5 : 1); if (g.pancerz > 0) { var p = Math.min(g.pancerz, ile * 0.8); g.pancerz -= p; ile -= p; } g.hp -= ile; g.rana = W.t; if (ile > 3) zd('trafiony', g.x, g.y, { pid: g.pid, ile: ile }); if (kto && kto !== g) { g.bil = kto.pid; g.bilT = W.t; }
+      if (W.t < g.nietyk || g.stan === 'nie' || W.spokoj || W.scenka || kto && kto !== g && azyl(g)) return; ile *= (g.fory ? 0.5 : 1) * (kto && kto.komp && !g.komp ? 0.5 : 1); if (g.pancerz > 0) { var p = Math.min(g.pancerz, ile * 0.8); g.pancerz -= p; ile -= p; } g.hp -= ile; g.rana = W.t; if (ile > 3) zd('trafiony', g.x, g.y, { pid: g.pid, ile: ile }); if (kto && kto !== g) { g.bil = kto.pid; g.bilT = W.t; }
       if (g.hp > 0) return; g.hp = 0; var s = g.bil && W.t - g.bilT < 7 ? gracz(g.bil) : null; g.st.szpital = (g.st.szpital || 0) + 1; if (s) nokaut(s, g); upusc(g, 'wszystko'); if (W.tryb === 'rywal') zgub(g, Math.min(300, g.kasa * 0.12)); else { var r = Math.min(100, Math.floor(g.kasa)); g.kasa -= r; if (r) info(g, 'Rachunek ze szpitala −' + r + ' zł', 'zle'); }
       wysadz(g); zd('nokaut', g.x, g.y, { pid: g.pid }); odroc(g, 'szpital', 3.8);
     }
@@ -357,13 +357,18 @@ var Swiat = (function () {
       var c = g.auto; if (!c) return; var nr = c.pas ? c.pas.indexOf(g) + 1 : 0; if (nr) c.pas.splice(nr - 1, 1); else zaKierownice(c, g); g.ws = g.auto = g.zlec = null; g.vx = c.vx * 0.3; g.vy = c.vy * 0.3; g.a = c.a; g.z = Math.max(0, c.T.lata ? c.z : 0); g.zg = 0; g.vz = 0; g.przod = 0; if (tonie) { g.x = c.x + nr * 10; g.y = c.y; return; }
       var k, a, q = c.r + 11; for (k = nr; k < 40 + nr; k++) { a = c.a - PI / 2 + (k % 2 ? PI : 0) + (k > 1 ? los(-1.4, 1.4) : 0); g.x = c.x + Math.cos(a) * (q + k * 3); g.y = c.y + Math.sin(a) * (q + k * 3); if (!P.wBudynku(g.x, g.y, 9) && (!P.mokro(g.x, g.y) || (c.T.woda && k > 30))) return; } g.x = c.x; g.y = c.y;
     }
-    function najblAuto(g) { var b = null, d = 1e9; W.auta.forEach(function (c) { if (c.wrak || c.tonie || c.kto === g || jazda(c) > 175 || Math.abs(c.z - g.z) > 20) return; var ca = Math.cos(c.a), sa = Math.sin(c.a), dx = g.x - c.x, dy = g.y - c.y; if (dx > 110 || dx < -110 || dy > 110 || dy < -110) return; var f = ogr(dx * ca + dy * sa, -c.T.dl / 2, c.T.dl / 2), q = Math.hypot(dx - ca * f, dy - sa * f) - c.T.sz / 2, z = c.T.woda ? 66 : 40; if (q < z && q - (c.cel ? 40 : 0) < d) { d = q - (c.cel ? 40 : 0); b = c; } }); return b; }
+    function doBoku(g, c) { var ca = Math.cos(c.a), sa = Math.sin(c.a), dx = g.x - c.x, dy = g.y - c.y, f = ogr(dx * ca + dy * sa, -c.T.dl / 2, c.T.dl / 2); return Math.hypot(dx - ca * f, dy - sa * f) - c.T.sz / 2; }
+    function najblAuto(g) { var b = null, d = 1e9, m = W.celMisji && W.celMisji(g); W.auta.forEach(function (c) { // auto, do którego prowadzi strzałka, wygrywa z tym, które tylko stoi bliżej
+      if (c.wrak || c.tonie || c.kto === g || jazda(c) > 175 || Math.abs(c.z - g.z) > 20) return; var dx = g.x - c.x, dy = g.y - c.y; if (dx > 110 || dx < -110 || dy > 110 || dy < -110) return; var r = doBoku(g, c), q = r, z = c.T.woda ? 66 : 40; q -= c.cel || m && m.x === c.x && m.y === c.y ? 40 : 0; if (r < z && q < d) { d = q; b = c; }
+    }); return b; }
+    /* Lada, przy której stoi gracz. Ustępuje wolnemu autu, do którego każe wsiąść misja, a innym autom z misji wtedy, gdy są bliżej. Telefon pokazuje na guziku to samo. */
+    function lada(g, n) { var s = g.przy; return s && !(n && !n.kto && (n.cel || n.mis === 'm' && doBoku(g, n) < Math.hypot(g.x - s.x, g.y - s.y))) ? s : null; }
     function akcja(g) {
       if (g.stan !== 'ok') return;
       if (g.auto) {
         if (W.t < g.auto.wsDo) return; var c = g.auto, v = jazda(c), a = Math.atan2(c.vy, c.vx); if (c.T.lata && c.z > c.zg + 12) { info(g, 'Najpierw wyląduj', 'zle'); return; } if (c.dach) { info(g, 'Z dachu nie ma zejścia', 'zle'); return; } wysadz(g); zd('drzwi', g.x, g.y); if (v > 170 && W.t > g.nietyk) { powal(g, a, v * 0.55, 0.9); rana(g, v * 0.04, null); } return;
       }
-      var n = najblAuto(g); if (g.przy && !(n && n.cel && !n.kto)) return uSklepu(g, g.przy); if (!n) return;
+      var n = najblAuto(g), s = lada(g, n); if (s) return uSklepu(g, s); if (!n) return;
       var ws = drzwi(g, n); if (n.kto) { var o = n.kto; if (!g.komp && zaprasza(n)) return dosiadz(g, n); if (jazda(n) > 95 || W.t < o.nietyk || W.tryb !== 'rywal') return; zaloga(n).forEach(function (o) { wysadz(o); powal(o, Math.atan2(o.y - n.y, o.x - n.x), 120, 0.9); info(o, g.nick + ' zabiera ci auto!', 'zle'); }); kradnie(g, 0.2); }
       else if (n.ai && n.ai.typ !== 'stoi') { // kierowca wylatuje tymi drzwiami, którymi ktoś wsiada, ląduje obok i ma o tym zdanie
         var k = n.T.pol ? 'glina' : '', bz = ws.y < 0 ? -1 : 1, sn = -Math.sin(n.a) * bz, cs = Math.cos(n.a) * bz, l = czlowiek(n.x + sn * (n.r + 6), n.y + cs * (n.r + 6), k ? { rola: 'glina', cel: g.pid, hp: 55, bron: 'korek' } : {}); if (!k) l.wyg = n.id * 7 % 1000; l.a = n.a; l.stan = 'leci'; l.vx = sn * 80 - Math.cos(n.a) * 74 + n.vx * 0.4; l.vy = cs * 80 - Math.sin(n.a) * 74 + n.vy * 0.4; l.z = 3; l.vz = 95; zd('oj', n.x, n.y); if (!k && Math.random() < 0.25) l.mszcz = g.pid; kradnie(g, n.T.pol ? 1.3 : 0.34);
@@ -373,7 +378,7 @@ var Swiat = (function () {
     /* Wsiadanie trwa pół sekundy, w pościgu krócej: krok do bliższych drzwi i fotel. Miejsce startu liczymy względem auta (x do przodu, y w prawo). Auto rusza po n.wsDo, a gaz trzymany wcześniej działa wtedy od razu. */
     function drzwi(g, n) { var dx = g.x - n.x, dy = g.y - n.y, ca = Math.cos(n.a), sa = Math.sin(n.a); return { x: dx * ca + dy * sa, y: dy * ca - dx * sa, a: g.a, t: W.t, ile: g.gw > 0 ? 0.4 : 0.48 }; }
     function kradnie(g, ile) { podpadl(g, ile); g.st.kradzieze = (g.st.kradzieze || 0) + 1; }
-    function wsiadz(g, n, ws) { if (!n.skad) n.skad = [n.x, n.y]; g.ws = ws || null; n.wsDo = ws ? W.t + ws.ile : 0; n.ai = null; n.park = false; n.blokada = 0; n.kto = g; g.auto = n; n.spi = false; n.kiedy = W.t; g.plywa = false; g.z = 0; if (!n.T.moto) zd('drzwi', n.x, n.y, { f: ws ? 1 : 0 }); zd('wsiadl', n.x, n.y, { pid: g.pid, typ: n.typ, id: n.id }); info(g, n.T.n + (n.T.cena ? ', w dziupli ' + cena(n) + ' zł' : ''), 'auto'); }
+    function wsiadz(g, n, ws) { if (!n.skad) n.skad = [n.x, n.y]; g.ws = ws || null; n.wsDo = ws ? W.t + ws.ile : 0; n.ai = null; n.park = false; n.blokada = 0; n.kto = g; g.auto = n; n.spi = false; n.kiedy = W.t; g.plywa = false; g.z = 0; if (!n.T.moto) zd('drzwi', n.x, n.y, { f: ws ? 1 : 0 }); zd('wsiadl', n.x, n.y, { pid: g.pid, typ: n.typ, id: n.id }); info(g, n.T.n + (n.T.cena && !n.mis ? ', w dziupli ' + cena(n) + ' zł' : ''), 'auto'); }
     function skok(g) { if (g.stan === 'ok' && !g.auto && g.z <= g.zg + 0.5 && !g.plywa) { g.vz = 175; g.z += 0.6; zd('hop', g.x, g.y); } }
     function zmienBron(g, k) { var m = KOLEJ.filter(function (b) { return g.arsenal[b] > 0; }), i = m.indexOf(g.bron); wezBron(g, m[(i + (k || 1) + m.length) % m.length] || 'piesc'); }
     function wezBron(g, b) { if (!BRON[b] || !(g.arsenal[b] > 0) || g.bron === b) return; g.bron = b; g.laduje = 0; g.zaladuje = Math.max(g.zaladuje, W.t + 0.18); zd('klik', g.x, g.y); }
@@ -391,7 +396,21 @@ var Swiat = (function () {
         var pw = Math.min(1, (g.z > g.zg + 2 ? 3 : 12) * dt); g.vx += (kx * v - g.vx) * pw; g.vy += (ky * v - g.vy) * pw; if (m > 0.12) { if (!wAk) g.a = kat(g.a + kat(Math.atan2(ky, kx) - g.a) * Math.min(1, 14 * dt)); g.krok += dt * (4 + 8 * m); } g.x += g.vx * dt; g.y += g.vy * dt;
         var n = P.najazd(g.x, g.y), zg = n && n.h - g.z < 14 ? n.h : 0; if (g.z > zg + 0.1) { g.vz -= GRAW * dt; g.z += g.vz * dt; if (g.z <= zg) { if (g.vz < -340) { rana(g, (-g.vz - 340) * 0.25, null); } g.z = zg; g.vz = 0; } } else { g.z = zg; } g.zg = zg;
       }
-      odScian(g, 9); var mo = P.mokro(g.x, g.y) && g.z < 4; if (mo && !g.plywa) { zd('plusk', g.x, g.y); g.plywa = true; g.stan = 'ok'; upusc(g, 'wszystko'); } else if (!mo && g.plywa) { g.plywa = false; g.wspina = W.t + 0.9; } /* przełazi przez murek na brzeg */
+      odScian(g, 9); odAut(g); zMuru(g, dt); var mo = P.mokro(g.x, g.y) && g.z < 4; if (mo && !g.plywa) { zd('plusk', g.x, g.y); g.plywa = true; g.stan = 'ok'; upusc(g, 'wszystko'); } else if (!mo && g.plywa) { g.plywa = false; g.wspina = W.t + 0.9; } /* przełazi przez murek na brzeg */
+    }
+    /* Mur zamku składa się z wąskich brył. Kto wskoczy między nie i sam nie wyjdzie, po chwili stoi znowu tam, gdzie był przed skokiem. */
+    function zMuru(g, dt) {
+      if (!P.wBudynku(g.x, g.y, 2, g.z)) { g.wMurze = 0; if (g.z <= g.zg + 0.5) { g.dobX = g.x; g.dobY = g.y; } return; }
+      if (g.plywa || g.wspina > W.t || g.z > g.zg + 0.5 || !((g.wMurze += dt) > 0.3)) return; var x = g.dobX, y = g.dobY, k; g.wMurze = 0; g.vx = g.vy = 0;
+      if (!(Math.hypot(x - g.x, y - g.y) < 160)) for (k = 0; k < 200; k++) { x = g.x + Math.cos(k * 2.4) * (12 + k); y = g.y + Math.sin(k * 2.4) * (12 + k); if (!P.wBudynku(x, y, 9) && !P.mokro(x, y)) break; } g.x = x; g.y = y;
+    }
+    /* pieszy nie przechodzi przez stojące ani wolno jadące auta: wypycha go najbliższy bok, najwyżej o 5 na krok, a na koniec ściana, żeby nie wpadł w mur */
+    function odAut(g) {
+      if (g.stan !== 'ok' || g.plywa) return; var byl = 0; W.auta.forEach(function (c) {
+        var dx = g.x - c.x, dy = g.y - c.y, R = c.R + 5; if (dx > R || dx < -R || dy > R || dy < -R || c.tonie || c.T.woda || Math.abs(c.z - g.z) > 12 || jazda(c) > 85) return;
+        var ca = Math.cos(c.a), sa = Math.sin(c.a), u = dx * ca + dy * sa, w = dy * ca - dx * sa, pu = c.T.dl / 2 + 4 - Math.abs(u), pw = c.T.sz / 2 + 4 - Math.abs(w); if (pu <= 0 || pw <= 0) return;
+        if (pu < pw) u += u < 0 ? -Math.min(pu, 5) : Math.min(pu, 5); else w += w < 0 ? -Math.min(pw, 5) : Math.min(pw, 5); g.x = c.x + u * ca - w * sa; g.y = c.y + u * sa + w * ca; byl = 1;
+      }); if (byl) odScian(g, 9);
     }
     function fizykaLotu(o, dt) { o.x += o.vx * dt; o.y += o.vy * dt; if (o.z > 0) { o.vz -= GRAW * dt; o.z += o.vz * dt; o.obr = (o.obr || 0) + dt * 7; if (o.z <= 0) { o.z = 0; if (o.vz < -140) { o.vz *= -0.35; o.z = 0.5; } else o.vz = 0; } } else { o.vx *= Math.exp(-6 * dt); o.vy *= Math.exp(-6 * dt); } }
     function odScian(o, r) {
@@ -406,7 +425,7 @@ var Swiat = (function () {
       if (W.tryb === 'rywal') W.gracze.forEach(function (o) { if (o !== kto && o.stan === 'ok' && W.t > o.nietyk) kand(o, 3, 10); }); W.ludzie.forEach(function (l) { if (l.stan === 'idzie') kand(l, l.rola === 'glina' || l.rola === 'zbir' ? 3 : l.mszcz ? 2.4 : 1, 8); else if (l.rola && l.hp > 0 && l.stan !== 'koniec') kand(l, 2, 8); }); W.auta.forEach(function (c) { if (c !== kto.auto && !c.wrak && (c.cel === 1 || (c.ai && c.T.pol))) kand(c, c.cel ? 2.6 : 1.2, 20); }); return w;
     }
     function atakuj(g) {
-      if (g.stan !== 'ok' || W.t < g.zaladuje || g.plywa) return; var B = BRON[g.bron]; if (azyl(g)) { g.zaladuje = W.t + 0.5; if (!(W.t < g.azylT)) { g.azylT = W.t + 5; info(g, 'Na Jasnej Górze się nie strzela', 'wazne'); } return; } if (g.auto && B.wrecz) return; if (g.auto && (g.auto.T.lata && !B.v)) return; if (g.laduje) return; if (B.mag && wMag(g, g.bron) <= 0) return przeladuj(g); g.zaladuje = W.t + B.co; g.cios = W.t;
+      if (g.stan !== 'ok' || W.t < g.zaladuje || g.plywa) return; var B = BRON[g.bron]; if (azyl(g)) { g.zaladuje = W.t + 0.5; if (!(W.t < g.azylT)) { g.azylT = W.t + 5; info(g, 'Na Jasnej Górze się nie strzela', 'wazne'); } return; } if (g.auto && B.wrecz) { if (!(W.t < g.golaT)) { g.golaT = W.t + 6; info(g, 'Do strzelania z auta potrzebna broń'); } return; } if (g.auto && (g.auto.T.lata && !B.v)) return; if (g.laduje) return; if (B.mag && wMag(g, g.bron) <= 0) return przeladuj(g); g.zaladuje = W.t + B.co; g.cios = W.t;
       var a = g.bot && Math.hypot(g.k[0], g.k[1]) > 0.2 && !g.auto ? Math.atan2(g.k[1], g.k[0]) : g.auto && g.bot ? g.auto.a : g.patrzy, c = namierz(g, a, B.wrecz ? 60 : B.zas || 380, B.wrecz ? 1.4 : 0.42), o = c && (c.auto || c); if (c) { var t = B.v ? odl(c, g) / B.v : 0; a = Math.atan2(o.y + (o.vy || 0) * t - g.y, o.x + (o.vx || 0) * t - g.x); } if (!g.auto) g.a = a; if (g.komp) a += los(-0.15, 0.15);
       if (B.wrecz) { zd('rzut', g.x, g.y); ciosWrecz(g, a, B); return; } halas(g.x, g.y, 300); podpadl(g, B.co < 0.1 ? 0.006 : 0.03);
       if (B.rzut) { var d = c ? ogr(odl(c, g), 60, 340) : 220; W.pociski.push({ x: g.x, y: g.y, z: 16, vx: Math.cos(a) * d / 0.85 + (g.auto ? g.auto.vx * 0.6 : 0), vy: Math.sin(a) * d / 0.85 + (g.auto ? g.auto.vy * 0.6 : 0), vz: 210, t: W.t, co: B.plonie ? 'zupa' : 'petarda', kto: g, B: B }); zd('rzut', g.x, g.y); }
@@ -733,7 +752,7 @@ var Swiat = (function () {
     var sr = W.gracze[0] || { x: 2800, y: 2500 }, i; P.parking.forEach(function (m, n) { if (Math.hypot(m.x - sr.x, m.y - sr.y) < 1700 && n % 5 < 3) parkuj(m); });
     if (W.gracze.length) { for (i = 0; i < 26; i++) nowyRuch(null, 200); for (i = 0; i < 48; i++) if (i > 11 || !zZajeciem(60, 480)) nowyPrzechodzien(60, 1000); for (i = 0; i < 8; i++) skrzynka(); } noweZamowienie();
     [[4260, 3300], [4260, 1150], [4260, 5300], [2790, 6160], [5000, 5600], [1200, 6120], [7600, 6120]].forEach(function (p) { if (P.mokro(p[0], p[1])) auto('lodz', p[0], p[1], PI / 2, { park: true }).spi = true; }); [[6000, 420], [5150, 500]].forEach(function (p) { if (!P.wBudynku(p[0], p[1], 40)) auto('smig', p[0], p[1], 0, { park: true }).spi = true; });
-    var api = { krok: krok, slad: slad, akcja: akcja, skok: skok, zmienBron: zmienBron, wezBron: wezBron, wMag: function (g) { return wMag(g, g.bron); }, namierz: function (g) { var B = BRON[g.bron]; return !B.v || g.stan !== 'ok' ? null : namierz(g, g.auto && g.bot ? g.auto.a : g.patrzy, B.zas, 0.42); }, dajBron: dajBron, kup: kup, dodaj: dodaj, usun: usunGracza, gracz: gracz, swiatlo: swiatlo, najblAuto: najblAuto, nowaImpreza: nowaImpreza, podpadl: podpadl, czysty: czysty, auto: auto, wsiadz: wsiadz, jazda: jazda, wysadz: wysadz, dosiadz: dosiadz, oproznij: oproznij, zaloga: zaloga, pasazer: pasazer, zaprasza: zaprasza, cena: cena, cenaBiznesu: cenaBiznesu, czlowiek: czlowiek, zarob: zarob, info: info, radio: radio, zdarz: zd, wybuch: wybuch, strefa: strefa, punkt: punkt, moneta: moneta, doPasa: doPasa, noweZlecenie: noweZlecenie, uSklepu: uSklepu, wolne: wolne, rana: rana, wroc: wroc, przeszkoda: przeszkoda, parkuj: parkuj, widzowie: widzowie }; Object.keys(api).forEach(function (k) { W[k] = api[k]; });
+    var api = { krok: krok, slad: slad, akcja: akcja, skok: skok, zmienBron: zmienBron, wezBron: wezBron, wMag: function (g) { return wMag(g, g.bron); }, namierz: function (g) { var B = BRON[g.bron]; return !B.v || g.stan !== 'ok' ? null : namierz(g, g.auto && g.bot ? g.auto.a : g.patrzy, B.zas, 0.42); }, dajBron: dajBron, kup: kup, dodaj: dodaj, usun: usunGracza, gracz: gracz, swiatlo: swiatlo, najblAuto: najblAuto, lada: lada, nowaImpreza: nowaImpreza, podpadl: podpadl, czysty: czysty, auto: auto, wsiadz: wsiadz, jazda: jazda, wysadz: wysadz, dosiadz: dosiadz, oproznij: oproznij, zaloga: zaloga, pasazer: pasazer, zaprasza: zaprasza, cena: cena, cenaBiznesu: cenaBiznesu, czlowiek: czlowiek, zarob: zarob, info: info, radio: radio, zdarz: zd, wybuch: wybuch, strefa: strefa, punkt: punkt, moneta: moneta, doPasa: doPasa, noweZlecenie: noweZlecenie, uSklepu: uSklepu, wolne: wolne, rana: rana, wroc: wroc, przeszkoda: przeszkoda, parkuj: parkuj, widzowie: widzowie }; Object.keys(api).forEach(function (k) { W[k] = api[k]; });
     return W;
   }
   return { nowy: nowy, TYPY: TYPY, BRON: BRON, KOLEJ: KOLEJ, KRAG: KRAG };

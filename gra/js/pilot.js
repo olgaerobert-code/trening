@@ -3,7 +3,7 @@ var Pilot = (function () {
   var R = Rdzen, esc = R.esc, $ = function (s) { return document.querySelector(s); };
   var pid = czytaj('kg.pid'), nick = czytaj('kg.nick') || '', postac = czytaj('kg.postac') || '', fory = czytaj('kg.fory') === '1';
   if (!/^[a-z0-9]{12,24}$/.test(pid || '')) { pid = ''; var a = new Uint8Array(16); crypto.getRandomValues(a); a.forEach(function (x) { pid += 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]; }); pisz('kg.pid', pid); }
-  var kod = '', siec = null, wsp, moj, wita = null, ostatni = 0, przesun = 0, rtt = 1e9, naszN = 0, nr = Date.now() % 1e9 * 100, czeka = {}, ek = null, w = {}, tyk, ja = null, tryb = 'fabula', pauza = false, wszedl = false, edycja = false;
+  var kod = '', siec = null, wsp, moj, wita = null, ostatni = 0, przesun = 0, rtt = 1e9, naszN = 0, nr = Date.now() % 1e9 * 100, czeka = {}, ek = null, w = {}, tyk, ja = null, tryb = 'fabula', pauza = false, wszedl = false, edycja = false, mapaRys = null;
 
   function czytaj(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function pisz(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -14,7 +14,7 @@ var Pilot = (function () {
 
   /* ---------- sieć ---------- */
   function polacz(k) {
-    kod = k; wsp = 'krzywo-' + kod; moj = wsp + '-' + pid; wita = null; ostatni = 0;
+    kod = k; wsp = 'krzywo-' + kod; moj = wsp + '-' + pid; wita = null; ostatni = 0; czeka = {}; /* niepotwierdzone „wychodzę” nie może wyrzucić po powrocie */
     if (siec) { siec.naStan = function () {}; siec.zamknij(); } // zamykane celowo, więc bez „Łączę ponownie”
     siec = new Siec.Polaczenie(function (ok) { document.body.classList.toggle('bezsieci', !ok); });
     siec.wejdz(moj, naMoim, hej); siec.wejdz(wsp, function () {}, hej);
@@ -193,9 +193,9 @@ var Pilot = (function () {
       /* najpierw ludzie i cele, potem miejsca */
       function legenda() { var h = pozycja('#fff', '', 'Ty', 'ty') + (zn ? pozycja('#d08cff', '', 'Znacznik') : '') + ((H.zn ? H.c2 : H.c) ? pozycja('#ffd23a', '', 'Cel') : '') + (H.o || []).map(function (o) { return pozycja(o[2], '', o[3] || 'Inny gracz'); }).join('') + (H.q || []).map(function (q) { return pozycja(q[3], q[2], q[4] || 'Zleceniodawca'); }).join('') + (H.d && (H.d >> 1) + 1 < 1 << Czestochowa.KARTKI.length ? pozycja('#ffe9a8', '?', 'Pocztówka') : '') + LEG.map(function (l) { var i = Mapa.IK[l[0]]; return pozycja(i[1], i[0], l[1]); }).join(''); if (leg.st !== h) { leg.st = h; leg.innerHTML = h; } }
       /* dotknięcie ikony stawia znacznik dokładnie w tym miejscu, bo palec jest większy niż ulica */
-      function ikona(x, y, r) { var n = null; P.strefy.filter(function (q) { return Mapa.IK[q.typ]; }).map(function (q) { return [q.x, q.y, q.nazwa]; }).concat((H.q || []).map(function (q) { return [q[0], q[1], q[4]]; })).forEach(function (q) { var d = Math.hypot(q[0] - x, q[1] - y); if (d < r) { r = d; n = q; } }); return n; }
+      function ikona(x, y, r) { var n = null; P.strefy.filter(function (q) { return Mapa.IK[q.typ]; }).map(function (q) { return [q.x, q.y, q.nazwa]; }).concat((H.q || []).map(function (q) { return [q[0], q[1], q[4]]; })).concat(!H.d ? [] : Czestochowa.KARTKI.filter(function (q, i) { return !(H.d >> i & 2); }).map(function (q) { return [q.x, q.y, 'Pocztówka']; })).forEach(function (q) { var d = Math.hypot(q[0] - x, q[1] - y); if (d < r) { r = d; n = q; } }); return n; }
       function rys() { if (!document.body.contains(c1)) { pelna = null; return; } SZ = Mapa.szer(); A.style.setProperty('--leg', Math.max(180, Math.min(350, innerWidth - 40 - (innerHeight - 16) * SZ / P.WYS)) + 'px'); var x = plotno(c1); if (!x || !H) return; legenda(); s = Math.min(c1.width / SZ, c1.height / P.WYS); ox1 = (c1.width - SZ * s) / 2; oy1 = (c1.height - P.WYS * s) / 2; x.fillStyle = '#14121c'; x.fillRect(0, 0, c1.width, c1.height); var gdzie = Mapa.rysuj(x, ox1, oy1, SZ * s, P.WYS * s, { szer: 1100, x: SZ / 2, y: P.WYS / 2, a: -Math.PI / 2, kurs: 0, bezStrzalki: 1, zas: Math.max(SZ, P.WYS) / 2, cele: cele(), sklepy: true, ik: 0.02 })(H.x, H.y); x.save(); x.translate(gdzie[0], gdzie[1]); x.rotate(H.r); Mapa.strzalka(x, 9 * c1.width / c1.clientWidth, '#fff'); x.restore(); }
-      c1.onclick = function (e) { var b = c1.getBoundingClientRect(), k = c1.width / b.width, x = ((e.clientX - b.left) * k - ox1) / s, y = ((e.clientY - b.top) * k - oy1) / s; if (x < 0 || y < 0 || x > SZ || y > P.WYS) return; if (zn && Math.hypot(zn[0] - x, zn[1] - y) < Math.max(260, 24 * k / s)) { znacz(null); $('#mO').textContent = 'Znacznik usunięty.'; } else { var i = ikona(x, y, 16 * k / s); if (i) { x = i[0]; y = i[1]; } znacz([Math.round(x), Math.round(y)]); $('#mO').textContent = (i && i[2] || P.ulica(x, y) || (P.kwartal(x, y) || {}).nazwa || 'Znacznik') + '. Dotknij znacznika, żeby go usunąć.'; } rys(); }; pelna = { rys: rys }; rys();
+      c1.onclick = function (e) { var b = c1.getBoundingClientRect(), k = c1.width / b.width, x = ((e.clientX - b.left) * k - ox1) / s, y = ((e.clientY - b.top) * k - oy1) / s; if (x < 0 || y < 0 || x > SZ || y > P.WYS) return; if (zn && Math.hypot(zn[0] - x, zn[1] - y) < Math.max(260, 24 * k / s)) { znacz(null); $('#mO').textContent = 'Znacznik usunięty.'; } else { var i = ikona(x, y, 16 * k / s); if (i) { x = i[0]; y = i[1]; } znacz([Math.round(x), Math.round(y)]); $('#mO').textContent = (i && i[2] || P.ulica(x, y) || (P.kwartal(x, y) || {}).nazwa || 'Znacznik') + '. Dotknij znacznika, żeby go usunąć.'; } rys(); }; pelna = { rys: rys }; mapaRys = rys; rys();
     }
     function sklep(m) {
       var s = $('#arkusz.sklep'); if (!m.el.length) { if (s) s.remove(); return; } if (s && !s.nz) s.nz = 1; var prz = s ? s.firstChild.scrollTop : 0, txt = $('#skO') ? $('#skO').textContent : '';
@@ -207,7 +207,7 @@ var Pilot = (function () {
     document.body.className = 'pilot'; document.body.innerHTML = '<div id="belka"></div><main id="ekran"></main><div id="zasieg">Łączę ponownie…</div><div id="oPauza"><h1>Pauza</h1><p>Zaraz gramy dalej.</p><button class="duzy" id="wzn">Wznów grę</button></div>'; $('#wzn').onclick = function () { pewne('szef', { co: 'pauza', t: false }); };
     new MutationObserver(function () { $('#wzn').style.display = ja && ja.szef ? '' : 'none'; }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     var ukr = 0; document.addEventListener('visibilitychange', function () { if (document.hidden) { ukr = Date.now(); if (siec && wszedl) siec.nadaj(moj, { t: 'spi' }); return; } pelnyJuz = 0; if (wszedl) czuwaj(); if (siec && Date.now() - ukr > 2500) { siec.odswiez(); setTimeout(function () { siec.nadaj(moj, { t: 'ping', c: Date.now(), n: -1 }); }, 300); } });
-    document.addEventListener('pointerup', function () { if (wszedl) czuwaj(); pelny(); }, true);
+    document.addEventListener('pointerup', function () { if (wszedl) czuwaj(); pelny(); }, true); addEventListener('resize', function () { if (mapaRys) mapaRys(); }); // obrót telefonu przy otwartej mapie
     ['gesturestart', 'dblclick', 'contextmenu'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }); }); if (/^[A-Z]{4}$/.test(k || '')) polacz(k); else ekranKodu();
   }
   return { uruchom: uruchom };
