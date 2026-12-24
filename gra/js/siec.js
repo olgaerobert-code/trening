@@ -23,7 +23,7 @@ var Siec = (function () {
     this.zywe = false;   // gniazdo otwarte
     this.gotowe = false; // kanały przyjęte, można rozmawiać
     var ja = this;
-    this.bicie = setInterval(function () { ja._bicie(); }, 20000);
+    this.bicie = setInterval(function () { ja._bicie(); }, 4000);
     this._otworz();
   }
   Polaczenie.prototype = {
@@ -88,7 +88,7 @@ var Siec = (function () {
     },
     _bicie: function () {
       if (!this.ws || this.ws.readyState !== 1) return;
-      if (this.czekaBicie) { this.czekaBicie = null; this.ws.close(); return; }
+      if (this.czekaBicie) { this.czekaBicie = null; this.odswiez(); return; }
       this.czekaBicie = 1;
       this._wyslij('phoenix', 'heartbeat', {});
     },

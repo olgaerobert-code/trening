@@ -2,9 +2,10 @@
    Korzystają z niego symulacja (swiat.js), obraz 3D (miasto3d.js) i mapki (mapa.js).
    Jednostka: 10 = metr. Oś x na wschód, y na południe, z w górę. */
 var Plan = (function () {
+  var Cz = typeof Czestochowa !== 'undefined' ? Czestochowa : require('./czestochowa.js'); // ukryta dolina na wschód od miasta
   var X = [170, 860, 1590, 2400, 3200, 3960, 4560, 5330, 6150, 6960, 7700, 8400];
   var Y = [170, 850, 1500, 2250, 2960, 3680, 4350, 5030, 5720];
-  var SZER = 8570, WYS = 6720, POL = 70, MARG = 96, LAD = 5720 + 330; // LAD: gdzie kończy się plaża
+  var SZER = 8570, WYS = 6720, POL = 70, MARG = 96, LAD = 5720 + 330, CALA = Cz.D.x2; // LAD: gdzie kończy się plaża; SZER: samo miasto, CALA: z doliną
   var ULV = ['Leśna', 'Blokowa', 'Kanapowa', 'Krzywa', 'Ratuszowa', 'Nadrzeczna', 'Prawobrzeżna', 'Giełdowa', 'Hutnicza', 'Złomowa', 'Srebrna', 'Skarpowa'];
   var ULH = ['Obwodnica Północna', 'Lotnicza', 'Kominowa', 'Targowa', 'aleja Prezesów', 'Kolejowa', 'Portowa', 'Kwiatowa', 'Bulwar Nadmorski'];
   var zi = 20261231;
@@ -34,7 +35,7 @@ var Plan = (function () {
     ['meta', 2, 3, 'MELINA', '#1d5fbf']
   ];
 
-  var kwartaly = [], budynki = [], drzewa = [], woda = [], graty = [], parking = [], strefy = [], ozdoby = [], wezly = [], krawedzie = [], rampy = [], lampy = [], krasnale = [], brak = {}, i, j, k;
+  var kwartaly = [], budynki = [], drzewa = [], woda = [], graty = [], parking = [], strefy = [], ozdoby = [], wezly = [], krawedzie = [], rampy = [], lampy = [], krasnale = [], murki = [], brak = {}, i, j, k;
   KW.forEach(function (q) {
     for (i = 1; i < q[2]; i++) for (j = 0; j < q[3]; j++) brak['v' + (q[0] + i) + ',' + (q[1] + j)] = 1;
     for (j = 1; j < q[3]; j++) for (i = 0; i < q[2]; i++) brak['h' + (q[0] + i) + ',' + (q[1] + j)] = 1;
@@ -50,10 +51,10 @@ var Plan = (function () {
     if (i < NX - 1 && !brak['h' + i + ',' + j]) polacz(j * NX + i, j * NX + i + 1);
     if (j < NY - 1 && !brak['v' + i + ',' + j]) polacz(j * NX + i, (j + 1) * NX + i);
   }
-  var N = wezly.length, dalej = [];
+  var NM = wezly.length, dalej = []; // NM: ile węzłów ma samo miasto
   function trasy(cel) { // następny węzeł w stronę celu, liczone przy pierwszym pytaniu (Dijkstra po długości)
-    var od = [], sk = [], zr = [], a, b, d; for (a = 0; a < N; a++) { od[a] = 1e9; sk[a] = -1; } od[cel] = 0;
-    for (;;) { b = -1; for (a = 0; a < N; a++) if (!zr[a] && od[a] < 1e9 && (b < 0 || od[a] < od[b])) b = a; if (b < 0) break; zr[b] = 1; for (a = 0; a < wezly[b].s.length; a++) { var s = wezly[b].s[a]; d = od[b] + Math.abs(wezly[s].x - wezly[b].x) + Math.abs(wezly[s].y - wezly[b].y); if (d < od[s]) { od[s] = d; sk[s] = b; } } }
+    var od = [], sk = [], zr = [], a, b, d, N = wezly.length; for (a = 0; a < N; a++) { od[a] = 1e9; sk[a] = -1; } od[cel] = 0;
+    for (;;) { b = -1; for (a = 0; a < N; a++) if (!zr[a] && od[a] < 1e9 && (b < 0 || od[a] < od[b])) b = a; if (b < 0) break; zr[b] = 1; for (var t = wezly[b].g ? wezly[b].s.concat(wezly[b].g) : wezly[b].s, c = 0; c < t.length; c++) { var s = t[c]; d = od[b] + Math.abs(wezly[s].x - wezly[b].x) + Math.abs(wezly[s].y - wezly[b].y); if (d < od[s]) { od[s] = d; sk[s] = b; } } }
     return sk;
   }
   function nastepny(a, b) { if (a === b) return a; if (!dalej[b]) dalej[b] = trasy(b); var n = dalej[b][a]; return n < 0 ? a : n; }
@@ -89,6 +90,7 @@ var Plan = (function () {
   function las(n, typ) { for (var a = 0; a < n; a++) drzewo(z(kw.x + 20, kw.x2 - 20), z(kw.y + 20, kw.y2 - 20), 0, typ); }
   function auto(x, y, a) { if (!zajete(x - 24, y - 24, 48, 48, 2)) parking.push({ x: x, y: y, a: a }); }
   function ozd(t, x, y, w, h, o) { ozdoby.push({ t: t, x: x, y: y, w: w, h: h, o: o || '', kw: kw }); }
+  function murek(x, y, w, h, z) { murki.push({ x: x, y: y, w: w, h: h, z: z, nis: 1 }); } // niska przeszkoda: auto się odbije, pływający wejdzie, strzały i wzrok przechodzą górą
   function grat(x, y, t) { graty.push({ x: x, y: y, t: t }); }
   function rampa(x, y, a, h) { rampy.push({ x: x, y: y, a: a, dl: h > 40 ? 150 : 110, sz: 64, h: h }); }
   var PAST = ['#e8d5a8', '#dfb9a0', '#b9cbb0', '#a9c0cf', '#e3c1b4', '#d8cfe0', '#e6dcc4'], CEGLA = ['#a5482f', '#b5563a', '#8f3f2c', '#9c5a3a', '#7a4634'], TYNK = ['#efd9a7', '#e5b98c', '#d98f7a', '#b7c99a', '#9fb9c9', '#f0e6d2', '#d7a3a0', '#c9b28a'], SZKLO = ['#7f9fb8', '#5f7f96', '#8fb0b0', '#6f7f8f', '#a08f7a', '#4f6377'], P2 = Math.PI / 2;
@@ -131,7 +133,10 @@ var Plan = (function () {
       dom(kw.x + s * 0.66, kw.y + 160, 42, 42, 420, { dach: '#33261f', mur: '#a5563f', styl: 'komin' }); dom(kw.x + s * 0.82, kw.y + 160, 42, 42, 360, { dach: '#33261f', mur: '#a5563f', styl: 'komin' }); dom(kw.x + 40, kw.y + 230, 70, 70, 110, { dach: '#c7cbd6', mur: '#c7cbd6', styl: 'zbiornik' }); dom(kw.x + 130, kw.y + 230, 70, 70, 110, { dach: '#c7cbd6', mur: '#c7cbd6', styl: 'zbiornik' });
       kontenery(kw.x + 16, kw.y2 - 60, 3, 1); auto(kw.x2 - 50, kw.y2 - 60, P2); auto(kw.x2 - 100, kw.y2 - 60, P2); for (a = 0; a < 6; a++) grat(z(kw.x + 220, kw.x2 - 30), z(kw.y + 240, kw.y2 - 110), 'beczka');
     },
-    W: function () { woda.push({ x: kw.x - 26, y: kw.y - 26, x2: kw.x2 + 26, y2: kw.y2 + 26 }); },
+    W: function () { // rzeka: bulwar z murkiem i ławkami po obu stronach, poręcze mostów na końcach
+      var a, w = kw.x2 - kw.x, h = kw.y2 - kw.y; woda.push({ x: kw.x, y: kw.y - 26, x2: kw.x2, y2: kw.y2 + 26 }); murek(kw.x - 7, kw.y - 26, 7, h + 52, 9); murek(kw.x2, kw.y - 26, 7, h + 52, 9); murek(kw.x - 7, kw.y - 26, w + 14, 4, 13); murek(kw.x - 7, kw.y2 + 22, w + 14, 4, 13);
+      for (a = 120; a < h - 80; a += 190) { graty.push({ x: kw.x - 12, y: kw.y + a, t: 'lawka', kr: 0.001 }); graty.push({ x: kw.x2 + 12, y: kw.y + a + 60, t: 'lawka', kr: Math.PI }); }
+    },
     S: function () { // stadion
       var s = kw.x2 - kw.x, h = kw.y2 - kw.y, t = 74, o = { dach: '#c7cbd6', mur: '#1d3f9b', styl: 'trybuna' }; ozd('boisko', kw.x + 140, kw.y + 118, s - 280, h - 236);
       dom(kw.x + 120, kw.y + 14, s - 240, t, 100, o); dom(kw.x + 120, kw.y2 - t - 14, s / 2 - 180, t, 100, o); dom(kw.x + s / 2 + 60, kw.y2 - t - 14, s / 2 - 180, t, 100, o); dom(kw.x + 14, kw.y + 110, t, h - 220, 100, o); dom(kw.x2 - t - 14, kw.y + 110, t, h - 220, 100, o);
@@ -160,7 +165,7 @@ var Plan = (function () {
       rampa(kw.x + s * 0.4, y + 55, 0, 46); rampa(kw.x + s * 0.72, y + 55, Math.PI, 46); auto(kw.x + 700, kw.y + 60, P2); auto(kw.x + 1300, kw.y + 60, P2);
     },
     J: function () { // port
-      var s = kw.x2 - kw.x, h = kw.y2 - kw.y, a; ozd('beton', kw.x, kw.y, s, h); woda.push({ x: kw.x - 26, y: kw.y2 - 380, x2: kw.x + s * 0.56, y2: kw.y2 + 26 }); ozd('statek', kw.x + 60, kw.y2 - 300, s * 0.44, 110);
+      var s = kw.x2 - kw.x, h = kw.y2 - kw.y, a; ozd('beton', kw.x, kw.y, s, h); woda.push({ x: kw.x, y: kw.y2 - 380, x2: kw.x + s * 0.56, y2: kw.y2 }); ozd('statek', kw.x + 60, kw.y2 - 300, s * 0.44, 110);
       for (a = 0; a < 4; a++) kontenery(kw.x + 60 + a * 210, kw.y + 40, 3, 1 + a % 3); for (a = 0; a < 3; a++) kontenery(kw.x + 120 + a * 230, kw.y + 260, 3, 1 + (a + 1) % 3); for (a = 0; a < 4; a++) kontenery(kw.x2 - 330, kw.y2 - 420 + a * 100, 1, 1 + a % 3);
       dom(kw.x + s * 0.3, kw.y + 440, 40, 40, 330, { dach: '#f3b229', mur: '#f3b229', styl: 'dzwig' }); dom(kw.x + s * 0.52, kw.y + 440, 40, 40, 330, { dach: '#f3b229', mur: '#f3b229', styl: 'dzwig' }); dom(kw.x2 - 200, kw.y2 - 430, 180, 330, 110, { dach: '#7b7f8c', mur: '#6f8fa0', styl: 'szedowy', znak: 'MAGAZYN' });
       rampa(kw.x + s * 0.75, kw.y + 530, Math.PI, 46); auto(kw.x2 - 60, kw.y + 60, P2); auto(kw.x2 - 60, kw.y + 180, P2); for (a = 0; a < 14; a++) grat(z(kw.x + 30, kw.x2 - 30), z(kw.y + 380, kw.y + 640), jeden(['beczka', 'skrzynka', 'paleta']));
@@ -178,8 +183,8 @@ var Plan = (function () {
       ozd('ziemia', kw.x, kw.y, kw.x2 - kw.x, kw.y2 - kw.y); for (var a = 0; a < 9; a++) dom(kw.x + 16 + (a % 5) * 104, kw.y + 20 + Math.floor(a / 5) * 120, 80, 64, z(40, 90), { dach: jeden(['#8a5a3c', '#77402a', '#6e6a66', '#9c5a3a']), mur: jeden(['#8a5a3c', '#77402a', '#5f6f7a']), styl: 'zlom' }); for (a = 0; a < 5; a++) auto(z(kw.x + 40, kw.x2 - 40), z(kw.y + 280, kw.y2 - 60), z(0, 6)); for (a = 0; a < 14; a++) grat(z(kw.x + 20, kw.x2 - 20), z(kw.y + 260, kw.y2 - 20), jeden(['beczka', 'opona', 'opona']));
     },
     E: function () { // plaża i morze
-      if (!kw.i) woda.push({ x: -400, y: LAD, x2: SZER + 400, y2: WYS + 400, morze: 1 });
-      if (kw.i === 5) { woda.push({ x: kw.x + 70, y: kw.y - 26, x2: kw.x2 - 70, y2: LAD + 10 }); return; }
+      if (!kw.i) woda.push({ x: -400, y: LAD, x2: CALA + 400, y2: WYS + 400, morze: 1 });
+      if (kw.i === 5) { woda.push({ x: kw.x + 96, y: kw.y - 26, x2: kw.x2 - 96, y2: LAD + 10 }); murek(kw.x + 93, kw.y - 26, kw.x2 - kw.x - 186, 4, 13); return; }
       if (kw.i === 6 || kw.i === 7) { ozd('beton', kw.x, kw.y, kw.x2 - kw.x, LAD - kw.y); grat(kw.x + 200, kw.y + 60, 'skrzynka'); auto(kw.x + 300, kw.y + 80, 0); if (kw.i === 6) rampa(kw.x + 560, kw.y + 120, P2, 46); return; }
       ozd('piasek', kw.x, kw.y, kw.x2 - kw.x, LAD - kw.y + 40); if (kw.i === 3) ozd('molo', (kw.x + kw.x2) / 2 - 30, kw.y, 60, 720);
       for (var a = 0; a < 7; a++) { var x = z(kw.x + 30, kw.x2 - 30), y = z(kw.y + 40, LAD - 60); if (Math.abs(x - (kw.x + kw.x2) / 2) < 60) continue; ozd('parasol', x, y, 22, 22, jeden(['#d93324', '#f3b229', '#1d3f9b', '#2f8a3a', '#ff8ad1'])); grat(x + 26, y + 8, 'lezak'); }
@@ -206,7 +211,7 @@ var Plan = (function () {
   krawedzie.forEach(function (e, n) {
     var a = wezly[e[0]], b = wezly[e[1]], dx = Math.sign(b.x - a.x), dy = Math.sign(b.y - a.y), dl = Math.abs(b.x - a.x) + Math.abs(b.y - a.y), s, st;
     var most = false; woda.forEach(function (o) { if (!o.r && wWodzie(o, (a.x + b.x) / 2 - dy * 84, (a.y + b.y) / 2 + dx * 84, 0)) most = true; });
-    if (most) e.most = 1;
+    if (most && !dy) e.most = 1;
     for (s = 150; s < dl - 140; s += z(100, 190)) { st = l() < 0.5 ? 1 : -1; grat(a.x + dx * s - dy * st * 90, a.y + dy * s + dx * st * 90, jeden(['kosz', 'slupek', 'slupek', 'hydrant', 'kosz', 'znak', 'przystanek'])); }
     for (s = 170, st = n % 2 ? 1 : -1; s < dl - 120; s += 210, st = -st) lampy.push({ x: a.x + dx * s - dy * st * 80, y: a.y + dy * s + dx * st * 80, a: Math.atan2(-dx * st, dy * st) });
   });
@@ -214,9 +219,10 @@ var Plan = (function () {
   for (i = 0; i < 260; i++) { var bok = i % 3, u = l(); drzewo(bok === 0 ? u * SZER : bok === 1 ? 30 : SZER - 30, bok ? u * (Y[8] - 60) : 28, z(28, 42), 'iglak'); }
 
   /* ---------- szybkie pytania o miejsce ---------- */
-  var KR = 200, KX = Math.ceil(SZER / KR), siatka = {}, PUSTE = { b: [], d: [], w: [], r: [] };
+  var KR = 200, KX = Math.ceil(CALA / KR), siatka = {}, PUSTE = { b: [], d: [], w: [], r: [] };
   function wpisz(co, x, y, x2, y2, o) { for (var a = Math.max(0, Math.floor(x / KR)); a <= Math.min(KX - 1, Math.floor(x2 / KR)); a++) for (var b = Math.max(0, Math.floor(y / KR)); b <= Math.floor(y2 / KR); b++) { var m = b * KX + a; (siatka[m] || (siatka[m] = { b: [], d: [], w: [], r: [] }))[co].push(o); } }
   budynki.forEach(function (b, n) { b.n = n; wpisz('b', b.x - 60, b.y - 60, b.x + b.w + 60, b.y + b.h + 60, b); });
+  murki.forEach(function (b) { wpisz('b', b.x - 20, b.y - 20, b.x + b.w + 20, b.y + b.h + 20, b); });
   drzewa.forEach(function (d) { wpisz('d', d.x - 60, d.y - 60, d.x + 60, d.y + 60, d); });
   lampy.forEach(function (d) { wpisz('d', d.x - 60, d.y - 60, d.x + 60, d.y + 60, { x: d.x, y: d.y, cienkie: 1 }); });
   woda.forEach(function (o) { if (o.r) wpisz('w', o.x - o.r, o.y - o.r, o.x + o.r, o.y + o.r, o); else wpisz('w', o.x, o.y, o.x2, o.y2, o); });
@@ -224,27 +230,84 @@ var Plan = (function () {
   function blisko(x, y) { return siatka[Math.floor(y / KR) * KX + Math.floor(x / KR)] || PUSTE; }
   var kwK = {}; kwartaly.forEach(function (q) { for (var a = 0; a < q.w; a++) for (var b = 0; b < q.h; b++) kwK[(q.i + a) + ',' + (q.j + b)] = q; });
   function kol(t, v) { for (var a = t.length - 1; a > 0; a--) if (v >= t[a]) return a; return 0; }
-  function kwartal(x, y) { return kwK[Math.min(10, kol(X, x)) + ',' + Math.min(8, kol(Y, y))] || null; }
+  function kwartal(x, y) { if (x >= SZER) return wDolinie(x, y); return kwK[Math.min(10, kol(X, x)) + ',' + Math.min(8, kol(Y, y))] || null; }
   var MOLO = ozdoby.filter(function (o) { return o.t === 'molo'; })[0];
   function naUlicy(x, y) {
+    if (x >= SZER || (x > X[NX - 1] && Math.abs(y - DOL.T) < MARG)) return naDrodze(x, y, MARG);
     var a, i0 = kol(X, x), j0 = kol(Y, y), t = [[i0, j0], [i0 + 1, j0], [i0, j0 + 1]];
     for (a = 0; a < 2; a++) { var q = i0 + a, w = j0 + a; if (q < NX && Math.abs(x - X[q]) < MARG && y > Y[0] - MARG && y < Y[8] + MARG && !brak['v' + q + ',' + Math.min(7, j0)]) return true; if (w < NY && Math.abs(y - Y[w]) < MARG && x > X[0] - MARG && x < X[NX - 1] + MARG && !brak['h' + Math.min(10, i0) + ',' + w]) return true; }
     for (a = 0; a < 3; a++) { q = wezly[t[a][1] * NX + t[a][0]]; if (q && t[a][0] < NX && t[a][1] < NY && q.s.length && Math.abs(x - q.x) < MARG && Math.abs(y - q.y) < MARG) return true; } return false;
   }
-  function mokro(x, y) { var t = blisko(x, y).w; for (var a = 0; a < t.length; a++) if (wWodzie(t[a], x, y, -6)) return !(MOLO && x > MOLO.x && x < MOLO.x + MOLO.w && y < MOLO.y + MOLO.h); return y > WYS - 20; }
+  function mokro(x, y) { var t = blisko(x, y).w; for (var a = 0; a < t.length; a++) if (wWodzie(t[a], x, y, -6)) return !(MOLO && x > MOLO.x && x < MOLO.x + MOLO.w && y > MOLO.y && y < MOLO.y + MOLO.h); return y > WYS - 20; }
   function wBudynku(x, y, m, zz) { var t = blisko(x, y).b; for (var a = 0; a < t.length; a++) { var b = t[a]; if (x > b.x - m && x < b.x + b.w + m && y > b.y - m && y < b.y + b.h + m && !(zz > b.z)) return b; } return null; }
   var MIEKKO = { L: 1, P: 1, D: 1, O: 1, B: 1, S: 1, V: 1, A: 1, U: 1, H: 1, E: 1, X: 1, Q: 1 };
-  function trawa(x, y) { if (naUlicy(x, y)) return false; var q = kwartal(x, y); return !q || (!!MIEKKO[q.typ] && !(q.typ === 'E' && (q.i === 6 || q.i === 7)) && !(q.typ === 'A' && y > q.y2 - 150)); }
+  function trawa(x, y) { if (naUlicy(x, y)) return false; if (x >= SZER) return miekko(x, y); var q = kwartal(x, y); return !q || (!!MIEKKO[q.typ] && !(q.typ === 'E' && (q.i === 6 || q.i === 7)) && !(q.typ === 'A' && y > q.y2 - 150)); }
   /* Czy w linii prostej da się przejechać. */
-  function widac(x1, y1, x2, y2) { var d = Math.hypot(x2 - x1, y2 - y1), n = Math.ceil(d / 26); for (var a = 1; a < n; a++) { var x = x1 + (x2 - x1) * a / n, y = y1 + (y2 - y1) * a / n; if (wBudynku(x, y, 12) || mokro(x, y)) return false; } return true; }
+  function widac(x1, y1, x2, y2) { var d = Math.hypot(x2 - x1, y2 - y1), n = Math.ceil(d / 26); for (var a = 1; a < n; a++) { var x = x1 + (x2 - x1) * a / n, y = y1 + (y2 - y1) * a / n; var b = wBudynku(x, y, 12); if (b && !(b.nis && (x < b.x || x > b.x + b.w || y < b.y || y > b.y + b.h)) || mokro(x, y)) return false; } return true; }
   /* Wysokość najazdu w punkcie; zwraca {h, r} albo null. */
   function najazd(x, y) { var t = blisko(x, y).r; for (var a = 0; a < t.length; a++) { var r = t[a], c = Math.cos(r.a), s = Math.sin(r.a), p = (x - r.x) * c + (y - r.y) * s, q = -(x - r.x) * s + (y - r.y) * c; if (Math.abs(p) < r.dl / 2 && Math.abs(q) < r.sz / 2) return { h: r.h * (p / r.dl + 0.5), r: r }; } return null; }
-  function ulica(x, y) { var a, b = null, d = MARG + 4; for (a = 0; a < NX; a++) if (Math.abs(x - X[a]) < d) { d = Math.abs(x - X[a]); b = ULV[a]; } for (a = 0; a < NY; a++) if (Math.abs(y - Y[a]) < d) { d = Math.abs(y - Y[a]); b = ULH[a]; } return b ? (/^(aleja|Bulwar|Obwodnica)/.test(b) ? b : 'ul. ' + b) : ''; }
+  function ulica(x, y) { if (x >= SZER) return ulicaD(x, y); var a, b = null, d = MARG + 4; for (a = 0; a < NX; a++) if (Math.abs(x - X[a]) < d) { d = Math.abs(x - X[a]); b = ULV[a]; } for (a = 0; a < NY; a++) if (Math.abs(y - Y[a]) < d) { d = Math.abs(y - Y[a]); b = ULH[a]; } return b ? (/^(aleja|Bulwar|Obwodnica)/.test(b) ? b : 'ul. ' + b) : ''; }
 
   /* krasnale ogrodowe: 30 sztuk po kątach, z dala od ulic */
   for (k = 0; krasnale.length < 30 && k < 4000; k++) { var q = kwartaly[Math.floor(l() * kwartaly.length)], kx = z(q.x + 12, q.x2 - 12), ky = z(q.y + 12, Math.min(q.y2, LAD) - 12); if (q.typ === 'W' || wBudynku(kx, ky, 14) || mokro(kx, ky) || naUlicy(kx, ky) || krasnale.some(function (o) { return Math.hypot(o.x - kx, o.y - ky) < 700; })) continue; krasnale.push({ x: Math.round(kx), y: Math.round(ky), n: krasnale.length }); }
 
-  return { X: X, Y: Y, SZER: SZER, WYS: WYS, POL: POL, MARG: MARG, LAD: LAD, kwartaly: kwartaly, budynki: budynki, drzewa: drzewa, woda: woda, graty: graty, parking: parking, strefy: strefy, ozdoby: ozdoby, wezly: wezly, krawedzie: krawedzie, rampy: rampy, lampy: lampy, krasnale: krasnale, MOLO: MOLO,
+  /* Budka na końcu mola i statek w porcie nie są domami (nie ma ich w budynki), mają tylko bryły do zderzeń: kadłub [od, do, pół szerokości, wysokość], nadbudówka, kontenery. */
+  ozdoby.forEach(function (o) {
+    function bryla(x, y, w, h, z) { wpisz('b', x - 60, y - 60, x + w + 60, y + h + 60, { x: x, y: y, w: w, h: h, z: z }); }
+    if (o.t === 'molo') bryla(o.x + 6, o.y + o.h - 60, 48, 44, 26); if (o.t !== 'statek') return; var m = o.y + o.h / 2, a;
+    bryla(o.x + 20, m - 36, 70, 72, 92); for (a = 0; a < 10; a++) bryla(o.x + 130 + (a >> 1) * 52, m - 42 + a % 2 * 44, 48, 40, 60 + 30 * (((a >> 1) + a) % 2)); // wyższe najpierw: wBudynku oddaje pierwszą trafioną bryłę
+    [[0, 0.08, 34, 34], [0.08, 0.2, 43, 34], [0.2, 0.72, 51, 34], [0.72, 0.8, 42, 44], [0.8, 0.88, 32, 44], [0.88, 0.95, 19, 44], [0.95, 1, 8, 44]].forEach(function (q) { bryla(o.x + o.w * q[0], m - q[2], o.w * (q[1] - q[0]), q[2] * 2, q[3]); });
+  });
+
+  /* ---------- dolina za tunelem ---------- */
+  var DOL = Cz.D, ulD = [], kwD = [], brukD = [], widoki = [], wz = {}, ld = Cz.zrodlo(1655), RM = { x: 0, y: 0, x2: SZER, y2: WYS }, RT = { x: 0, y: 0, x2: DOL.x2, y2: WYS }, RD = { x: 0, y: DOL.y, x2: DOL.x2, y2: DOL.y2 };
+  function wezD(a, b) { var m = a + ',' + b; if (wz[m] === undefined) { wz[m] = wezly.length; wezly.push({ x: Cz.X[a], y: Cz.Y[b], i: 100 + a, j: 100 + b, s: [], n: wezly.length }); } return wz[m]; }
+  function naDrodze(x, y, m) { if (x < Cz.X[0] && Math.abs(y - DOL.T) < m) return true; for (var a = 0; a < ulD.length; a++) { var u = ulD[a]; if (x > u.x - m && x < u.x2 + m && y > u.y - m && y < u.y2 + m) return true; } return false; }
+  function wDolinie(x, y) { for (var a = 0; a < kwD.length; a++) { var q = kwD[a]; if (x > q.x - MARG && x <= q.x2 + MARG && y > q.y - MARG && y <= q.y2 + MARG) return q; } return null; }
+  function miekko(x, y) { var q = wDolinie(x, y); if (!q || (q.typ !== 'c2' && q.typ !== 'c4')) return false; for (var a = 0; a < brukD.length; a++) { var b = brukD[a]; if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) return false; } return true; }
+  function ulicaD(x, y) { var n = '', d = MARG + 4; ulD.forEach(function (u) { var e = Math.max(u.x - x, x - u.x2, u.y - y, y - u.y2, 0); if (e < d) { d = e; n = u.n; } }); return n || (Math.abs(y - DOL.T) < MARG && x < Cz.X[0] ? 'tunel' : ''); }
+  /* dokąd sięga świat w tym miejscu: miasto, tunel albo dolina; nad skałami da się przelecieć */
+  function brzeg(x, y, zz) { return x > SZER ? RD : Math.abs(y - DOL.T) < MARG || (zz > Cz.WYSK && y > DOL.y + 20 && y < DOL.y2 - 20) ? RT : RM; }
+  Cz.KW.forEach(function (q, n) { var r = Cz.rama(n); r.i = 100 + q[0]; r.j = 100 + q[1]; r.w = q[2]; r.h = q[3]; r.typ = q[4]; r.nazwa = q[5]; r.dol = 1; r.od = budynki.length; kwD.push(r); kwartaly.push(r); });
+  Cz.UL.forEach(function (u) { polacz(wezD(u[0], u[1]), wezD(u[2], u[3])); ulD.push({ x: Cz.X[u[0]], y: Cz.Y[u[1]], x2: Cz.X[u[2]], y2: Cz.Y[u[3]], n: u[4] }); });
+  /* tunel: tylko dla graczy, policji w pościgu i strzałki; zwykły ruch nim nie jeździ */
+  (function () { var a = 4 * NX + 11, b = wezly.length, c = [a, wezD(0, 2), wezD(0, 3)]; wezly.push({ x: Cz.X[0], y: DOL.T, i: 100, j: 100, s: [], g: c, n: b }); c.forEach(function (n) { wezly[n].g = [b]; }); })();
+  for (k = drzewa.length - 1; k >= 0; k--) if (drzewa[k].x > X[NX - 1] && Math.abs(drzewa[k].y - DOL.T) < 210) zetnij(drzewa.splice(k, 1)[0]);
+  function zetnij(o) { for (var q in siatka) { var i = siatka[q].d.indexOf(o); if (i >= 0) siatka[q].d.splice(i, 1); } } // z rysunku i z kolizji
+  /* zamknięty tunel: zapora, przez którą da się przejechać */
+  for (k = 0; k < 5; k++) graty.push({ x: 8486, y: DOL.T - 72 + k * 36, t: 'zapora', kr: Math.PI }); for (k = 0; k < 4; k++) graty.push({ x: 8462, y: DOL.T - 54 + k * 36, t: 'pacholek' });
+  var AZ = Cz.kwartal('Jasna Góra'); function azyl(x, y) { return x > AZ.x - 34 && x < AZ.x2 + 34 && y > AZ.y - 34 && y < AZ.y2 + 34; } // na Jasnej Górze się nie strzela
+  function wstaw(b) { b.n = budynki.length; budynki.push(b); wpisz('b', b.x - 60, b.y - 60, b.x + b.w + 60, b.y + b.h + 60, b); return b; }
+  function kolek(x, y, c) { var o = { x: x, y: y, cienkie: c }; wpisz('d', x - 60, y - 60, x + 60, y + 60, o); return o; }
+  Cz.SKALY.forEach(function (r) { wstaw({ x: r[0], y: r[1], w: r[2], h: r[3], z: Cz.WYSK, dach: '#6f8f52', mur: '#d8d2c2', styl: 'skala', okna: 0, znak: '', kw: null }); });
+  ulD.forEach(function (u, n) {
+    var dx = u.x2 > u.x ? 1 : 0, dy = 1 - dx, dl = u.x2 - u.x + u.y2 - u.y, s, st = n % 2 ? 1 : -1, t = ['kosz', 'slupek', 'slupek', 'hydrant', 'kosz', 'lawka', 'przystanek'];
+    function tunel(x, y) { return Math.abs(y - DOL.T) < (x < Cz.X[0] ? 120 : 60); } // wylot tunelu i oś widoku na wieżę mają być puste
+    for (s = 170; s < dl - 120; s += 210, st = -st) { var m = { x: u.x + dx * s - dy * st * 80, y: u.y + dy * s + dx * st * 80, a: Math.atan2(-dx * st, dy * st) }; if (tunel(m.x, m.y)) continue; lampy.push(m); kolek(m.x, m.y, 1); }
+    for (s = 150; s < dl - 140; s += 120 + ld() * 110) { st = ld() < 0.5 ? 1 : -1; var gx = u.x + dx * s - dy * st * 90, gy = u.y + dy * s + dx * st * 90, gt = t[Math.floor(ld() * t.length)]; if (!tunel(gx, gy)) grat(gx, gy, gt); }
+  });
+  /* narzędzia dla plików js/cz/*: wszystko, co stawiają na ziemi (kolizje, drzewa, latarnie, auta) */
+  Cz.przyPlanie(function (m) {
+    var los = Cz.zrodlo(Cz.ziarno(m)), B = {
+      l: los, z: function (a, b) { return a + los() * (b - a); }, jeden: function (t) { return t[Math.floor(los() * t.length)]; },
+      mur: function (x, y, w, h, wys, o) { var b = { x: x, y: y, w: w, h: h, z: wys, dach: '#8f8a80', mur: '#cfc8b8', styl: 'cz', okna: 0, znak: '', kw: wDolinie(x + w / 2, y + h / 2), cz: m.id }, q; for (q in o) b[q] = o[q]; return wstaw(b); },
+      slup: function (x, y) { kolek(x, y, 1); }, pien: function (x, y) { kolek(x, y, 0); },
+      drzewo: function (x, y, r, typ, wys) { var d = { x: x, y: y, r: r || 30, z: wys || 84, typ: typ || 'lisc', k: los() }; drzewa.push(d); wpisz('d', x - 60, y - 60, x + 60, y + 60, d); },
+      lampa: function (x, y, a, wl) { lampy.push({ x: x, y: y, a: a, wl: wl }); kolek(x, y, 1); }, /* wl: budowla rysuje latarnię sama, światło jest o wl od słupa */
+      bezLamp: function (x, y, x2, y2) { for (var i = lampy.length - 1, o, q; i >= 0; i--) { o = lampy[i]; if (o.x > x && o.x < x2 && o.y > y && o.y < y2) { lampy.splice(i, 1); for (q in siatka) siatka[q].d = siatka[q].d.filter(function (d) { return d.x !== o.x || d.y !== o.y; }); } } }, grat: grat, /* bezLamp: usuwa zwykłe latarnie ulicy w prostokącie */ auto: function (x, y, a, typ) { parking.push({ x: x, y: y, a: a, typ: typ }); },
+      bruk: function (x, y, x2, y2) { brukD.push([x, y, x2, y2]); }, staw: function (x, y, r) { var o = { x: x, y: y, r: r }; woda.push(o); wpisz('w', x - r, y - r, x + r, y + r, o); },
+      rampa: function (x, y, a, h, dl, sz) { var r = { x: x, y: y, a: a, dl: dl || (h > 40 ? 150 : 110), sz: sz || 64, h: h }, q = Math.max(r.dl, r.sz) * 0.8; rampy.push(r); wpisz('r', x - q, y - q, x + q, y + q, r); }
+    };
+    var ZW = m.widok; if (m.lustro) { // budowla rozrysowana na odwrót: wszystko odbija się względem osi Alej (obraz odbija miasto3d.js)
+      var O = 2 * DOL.T, N = B; ZW = { x: ZW.x, y: O - ZW.y, r: ZW.r }; B = { l: N.l, z: N.z, jeden: N.jeden, mur: function (x, y, w, h, wys, o) { return N.mur(x, O - y - h, w, h, wys, o); }, slup: function (x, y) { N.slup(x, O - y); }, pien: function (x, y) { N.pien(x, O - y); }, drzewo: function (x, y, r, t, w) { N.drzewo(x, O - y, r, t, w); }, lampa: function (x, y, a, wl) { N.lampa(x, O - y, -a, wl); }, bezLamp: function (x, y, x2, y2) { N.bezLamp(x, O - y2, x2, O - y); },
+        grat: function (x, y, t) { N.grat(x, O - y, t); graty[graty.length - 1].kr = -((x * 7 + y) % 6) || 0.001; }, auto: function (x, y, a, t) { N.auto(x, O - y, -a, t); }, bruk: function (x, y, x2, y2) { N.bruk(x, O - y2, x2, O - y); }, staw: function (x, y, r) { N.staw(x, O - y, r); }, rampa: function (x, y, a, h, dl, sz) { N.rampa(x, O - y, -a, h, dl, sz); } };
+    }
+    if (m.plan) m.plan(B); for (var i = graty.length - 1, q = ZW; i >= 0 && graty[i].x > DOL.W; i--) if (wBudynku(graty[i].x, graty[i].y, 2) || (graty[i].t === 'przystanek' && q && Math.hypot(graty[i].x - q.x, graty[i].y - q.y) < 130)) graty.splice(i, 1); // co ulica postawiła w miejscu ścian, znika; wiata nie zasłania budowli przy punkcie widokowym
+    if (ZW) widoki.push({ x: ZW.x, y: ZW.y, r: ZW.r || 60, id: m.id, nazwa: m.nazwa, n: widoki.length });
+  });
+
+  wstaw({ x: 2828, y: 2611, w: 34, h: 34, z: 8, dach: '#8a8478', mur: '#b9b2a4', styl: 'klomb', okna: 0, znak: '', kw: kwartaly.filter(function (q) { return q.typ === 'R'; })[0] }); // klomb na Rynku, zimą wyrasta z niego choinka; na końcu, żeby nie przesunąć losowania miasta
+  return { X: X, Y: Y, SZER: CALA, MIASTO: SZER, WYS: WYS, NM: NM, DOL: DOL, azyl: azyl, widoki: widoki, wDolinie: wDolinie, brzeg: brzeg, naJezdni: function (x, y) { return naDrodze(x, y, POL); }, POL: POL, MARG: MARG, LAD: LAD, kwartaly: kwartaly, budynki: budynki, drzewa: drzewa, woda: woda, graty: graty, murki: murki, parking: parking, strefy: strefy, ozdoby: ozdoby, wezly: wezly, krawedzie: krawedzie, rampy: rampy, lampy: lampy, krasnale: krasnale, MOLO: MOLO,
     nastepny: nastepny, najblizszy: najblizszy, droga: droga, wjazd: wjazd, blisko: blisko, kwartal: kwartal, mokro: mokro, wWodzie: wWodzie, wBudynku: wBudynku, trawa: trawa, naUlicy: naUlicy, widac: widac, najazd: najazd, ulica: ulica };
 })();
-if (typeof module !== 'undefined') module.exports = Plan;
+if (typeof module !== 'undefined') { module.exports = globalThis.Plan = Plan; Czestochowa.pliki.concat(process.env.CZ ? process.env.CZ.split(',') : []).forEach(function (f) { require('../' + f); }); } // testy; CZ=js/cz/nowa.js dokłada budowlę spoza spisu

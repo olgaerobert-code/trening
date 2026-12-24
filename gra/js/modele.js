@@ -6,7 +6,7 @@ var Modele = (function () {
   function Bud() { this.p = []; this.n = []; this.c = []; this.m = []; this.kol = [1, 1, 1]; this.lak = 0; this.sw = 0; }
   function rgb(h) { var v = parseInt(h.slice(1), 16); return [(v >> 16) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; }
   var B = Bud.prototype;
-  B.k = function (h, lak, sw) { this.kol = typeof h === 'string' ? rgb(h) : h; this.lak = lak || 0; this.sw = sw || 0; return this; };
+  B.k = function (h, lak, sw) { this.kol = typeof h === 'string' ? rgb(h) : h; this.lak = lak || 0; this.sw = sw || (h === SZYBA ? 6 : 0); return this; }; // 6 = szyba, za nią widać kierowcę
   /* trójkąt zwrócony na zewnątrz względem środka s */
   B.tri = function (a, b, c, s, nn) {
     var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, d = Math.hypot(nx, ny, nz); if (d < 1e-6) return; nx /= d; ny /= d; nz /= d;
@@ -28,7 +28,7 @@ var Modele = (function () {
   };
   /* kula spłaszczona: pierścienie × segmenty; kolG = kolor góry dla cieniowania */
   B.kula = function (x, y, z, rx, ry, rz, n, m, kolG) {
-    var i, j, K = this.kol, G = kolG && rgb(kolG), s = [x, y, z]; m = m || Math.max(3, n >> 1); if (this.ogr) { n = Math.min(n, this.ogr); m = Math.min(m, 3); } function pt(a, b) { var q = Math.sin(b), v = [x + Math.cos(a) * q * rx, y + Math.cos(b) * ry, z + Math.sin(a) * q * rz]; if (G) { var t = (Math.cos(b) + 1) / 2; v.push([K[0] + (G[0] - K[0]) * t, K[1] + (G[1] - K[1]) * t, K[2] + (G[2] - K[2]) * t]); } return v; } function no(a, b) { var q = Math.sin(b); return [Math.cos(a) * q, Math.cos(b), Math.sin(a) * q]; }
+    var i, j, K = this.kol, G = kolG && rgb(kolG), s = [x, y, z]; m = m || Math.max(3, n >> 1); if (this.ogr) { n = Math.min(n, this.ogr); m = Math.min(m, 3); } var bieg = 1 - (1 - Math.cos(3.14159 / m)) * 0.45; function pt(a, b) { var q = Math.sin(b), v = [x + Math.cos(a) * q * rx, y + (q < 0.01 ? (b < 1 ? bieg : -bieg) : Math.cos(b)) * ry, z + Math.sin(a) * q * rz]; /* bieguny lekko spłaszczone, inaczej kula z kilku pierścieni ma czubek */ if (G) { var t = (Math.cos(b) + 1) / 2; v.push([K[0] + (G[0] - K[0]) * t, K[1] + (G[1] - K[1]) * t, K[2] + (G[2] - K[2]) * t]); } return v; } function no(a, b) { var q = Math.sin(b); return [Math.cos(a) * q, Math.cos(b), Math.sin(a) * q]; }
     for (j = 0; j < m; j++) for (i = 0; i < n; i++) { var a = i / n * 6.28319, b = (i + 1) / n * 6.28319, c = j / m * 3.14159, d = (j + 1) / m * 3.14159; if (j) this.tri(pt(a, c), pt(b, c), pt(b, d), s, [no(a, c), no(b, c), no(b, d)]); if (j < m - 1 || !j) this.tri(pt(a, c), pt(b, d), pt(a, d), s, [no(a, c), no(b, d), no(a, d)]); }
     return this;
   };
@@ -47,7 +47,17 @@ var Modele = (function () {
   };
   /* pierścień w płaszczyźnie x–y */
   B.obrecz = function (x, y, z, R, g, n) { n = Math.min(n, this.ogr || 99); for (var i = 0; i < n; i++) { var a = i / n * 6.28319, b = (i + 1) / n * 6.28319, m = (a + b) / 2, s = [x + Math.cos(m) * R, y + Math.sin(m) * R, z], c = Math.cos(a), d = Math.sin(a), e = Math.cos(b), f = Math.sin(b), i0 = R - g, o = R + g; this.quad([x + c * o, y + d * o, z - g], [x + e * o, y + f * o, z - g], [x + e * o, y + f * o, z + g], [x + c * o, y + d * o, z + g], s).quad([x + c * i0, y + d * i0, z - g], [x + e * i0, y + f * i0, z - g], [x + e * i0, y + f * i0, z + g], [x + c * i0, y + d * i0, z + g], s).quad([x + c * i0, y + d * i0, z + g], [x + e * i0, y + f * i0, z + g], [x + e * o, y + f * o, z + g], [x + c * o, y + d * o, z + g], s).quad([x + c * i0, y + d * i0, z - g], [x + e * i0, y + f * i0, z - g], [x + e * o, y + f * o, z - g], [x + c * o, y + d * o, z - g], s); } return this; };
-  B.geo = function () { var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', bajty(this.n, 3, 127, Int8Array)); g.setAttribute('color', bajty(this.c, 3, 255, Uint8Array)); g.setAttribute('maska', new THREE.Float32BufferAttribute(this.m, 2)); return g; };
+  /* Jednakowe wierzchołki sklejone indeksem: karta graficzna liczy każdy raz, a nie sześć razy. K: dodatkowe cztery liczby na wierzchołek. */
+  B.geo = function (K) {
+    var N = this.p.length / 3, W = K ? 15 : 11, q = new Int32Array(N * W), T = 1, ind = new Uint16Array(N), jed = [], i, j, k, h, t = this, g = new THREE.BufferGeometry(); while (T < N * 2) T *= 2; var tab = new Int32Array(T);
+    for (i = 0; i < N; i++) {
+      for (j = 0; j < 3; j++) { q[i * W + j] = Math.round(t.p[i * 3 + j] * 256); q[i * W + 3 + j] = Math.round(t.n[i * 3 + j] * 127); q[i * W + 6 + j] = Math.round(t.c[i * 3 + j] * 255); } q[i * W + 9] = Math.round(t.m[i * 2] * 100); q[i * W + 10] = t.m[i * 2 + 1]; if (K) for (j = 0; j < 4; j++) q[i * W + 11 + j] = K[i * 4 + j];
+      for (h = 17, j = 0; j < W; j++) h = Math.imul(h ^ q[i * W + j], 16777619); h = (h ^ h >>> 15) & T - 1;
+      for (;;) { k = tab[h]; if (!k) { tab[h] = i + 1; ind[i] = jed.length; jed.push(i); break; } k--; for (j = 0; j < W; j++) if (q[k * W + j] !== q[i * W + j]) break; if (j === W) { ind[i] = ind[k]; break; } h = h + 1 & T - 1; }
+    }
+    function wez(a, n) { var o = new Float32Array(jed.length * n); jed.forEach(function (v, x) { for (var y = 0; y < n; y++) o[x * n + y] = a[v * n + y]; }); return o; }
+    g.setAttribute('position', new THREE.BufferAttribute(wez(t.p, 3), 3)); g.setAttribute('normal', bajty(wez(t.n, 3), 3, 127, Int8Array)); g.setAttribute('color', bajty(wez(t.c, 3), 3, 255, Uint8Array)); g.setAttribute('maska', new THREE.BufferAttribute(wez(t.m, 2), 2)); if (K) g.setAttribute('kosc', new THREE.BufferAttribute(wez(K, 4), 4)); g.setIndex(new THREE.BufferAttribute(ind, 1)); return g;
+  };
   function bajty(t, n, m, K) { var i, a = new K(t.length / n * 4); for (i = 0; i < t.length / n; i++) for (var j = 0; j < n; j++) a[i * 4 + j] = Math.max(-127, Math.min(m, Math.round(t[i * n + j] * m))); var ib = new THREE.InterleavedBuffer(a, 4); return new THREE.InterleavedBufferAttribute(ib, n, 0, true); }
 
   /* ---------- samochody ---------- */
@@ -59,6 +69,8 @@ var Modele = (function () {
     function mix(p, q, t) { return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]; } function szyba(a, c, d, e, dx, dz) { var i = 0.1; function pt(u, v) { var r = mix(mix(a, c, u), mix(e, d, u), v); r[0] += dx; r[2] += dz; r[1] += 0.05; return r; } b.quad(pt(i * 0.7, i), pt(1 - i * 0.7, i), pt(1 - i * 0.7, 1 - i), pt(i * 0.7, 1 - i), s); }
     b.k(SZYBA); szyba(C, odb(C), odb(D), D, 0.25, 0); szyba(A, odb(A), odb(E), E, -0.25, 0); var n = o.ok || 2, i; for (i = 0; i < n; i++) { var p = i / n, q = (i + 1) / n, zz = 0.25; if (o.slepe && o.slepe.indexOf(i) >= 0) continue; szyba(mix(A, C, p), mix(A, C, q), mix(E, D, q), mix(E, D, p), 0, -zz); szyba(odb(mix(A, C, p)), odb(mix(A, C, q)), odb(mix(E, D, q)), odb(mix(E, D, p)), 0, zz); }
   }
+  /* gdzie w układzie auta jest głowa kierowcy (x, y, z) i przednie drzwi: zawias dx, długość dl, próg y0, dół szyby y1, dach y2, połowa szerokości w */
+  var KAB = {}; function fotel(typ, x, y, z, dx, dl, y0, y1, y2, w) { KAB[typ] = { x: x, y: y, z: z, dx: dx, dl: dl, y0: y0, y1: y1, y2: y2, w: w }; }
   function kola(typ, os, w, r, sz) { KOLA[typ] = []; os.forEach(function (x, i) { [-1, 1].forEach(function (s) { KOLA[typ].push([x, s * (w - sz * 0.5 + 0.3), r, sz, i === os.length - 1 ? 1 : 0]); }); }); }
   function nadkola(b, os, w, r) { b.k(CZERN); os.forEach(function (x) { [-1, 1].forEach(function (s) { b.walec('z', x, r, s > 0 ? w - 3 : -w - 0.12, r + 0.9, r + 0.9, 3.12, 10); }); }); }
   function lampy(b, L, w, yp, yt, o) { o = o || {}; var h = o.h || 1.9, sz = o.sz || 4; b.k('#f6f3df', 0, 1).box(L - 0.6, yp, -w + 0.7, L + 0.25, yp + h, -w + 0.7 + sz).box(L - 0.6, yp, w - 0.7 - sz, L + 0.25, yp + h, w - 0.7); b.k('#c9201c', 0, 2).box(-L - 0.25, yt, -w + 0.6, -L + 0.6, yt + h, -w + 0.4 + sz).box(-L - 0.25, yt, w - 0.4 - sz, -L + 0.6, yt + h, w - 0.6); b.k('#f4f4ee').box(L, yp - 2.6, -2.6, L + 0.4, yp - 1.2, 2.6).box(-L - 0.4, yt - 1.8, -2.6, -L, yt - 0.4, 2.6); }
@@ -69,12 +81,13 @@ var Modele = (function () {
     kabina(b, { x0: o.k0, x1: o.k1, x2: o.k2, x3: o.k3, y0: p - 0.3, y1: o.H, w0: w - 0.7, w1: w - 2.7, ok: o.ok || 2 });
     nadkola(b, os, w, o.r); b.k(CZERN).box(L - 1, d + 0.2, -w + 2, L + 0.5, d + 1.9, w - 2).box(-L - 0.5, d + 0.2, -w + 2, -L + 1, d + 1.9, w - 2).box(-L * 0.55, d - 0.4, -w - 0.12, L * 0.5, d + 0.9, w + 0.12).box(L - 0.6, m - 3.3, -w * 0.42, L + 0.15, m - 1.5, w * 0.42);
     lampy(b, L - 0.4, w - 0.9, m - 3.5, bg - 3.8, o.lm); b.k('#ffffff', 1).box(o.k1 - 3.4, p + 0.1, -w - 1.5, o.k1 - 1.8, p + 1.5, -w + 0.6).box(o.k1 - 3.4, p + 0.1, w - 0.6, o.k1 - 1.8, p + 1.5, w + 1.5);
-    b.k('#2a2c33').box(o.k0 + 8, p - 2.1, -w - 0.12, o.k0 + 10, p - 1.6, w + 0.12).box(o.k0 + 18, p - 2.1, -w - 0.12, o.k0 + 20, p - 1.6, w + 0.12); if (o.dod) o.dod(b, L, w); kola(typ, os, w, o.r, o.ko || 2.7); return b;
+    b.k('#2a2c33').box(o.k0 + 8, p - 2.1, -w - 0.12, o.k0 + 10, p - 1.6, w + 0.12).box(o.k0 + 18, p - 2.1, -w - 0.12, o.k0 + 20, p - 1.6, w + 0.12); if (o.dod) o.dod(b, L, w); kola(typ, os, w, o.r, o.ko || 2.7); fotel(typ, o.k3 - 4.7, o.H - 2.35, -w * 0.43, o.k1 - 1, Math.max(10.5, (o.k1 - o.k0) / (o.ok || 2)), d + 1, p, o.H - 0.7, w); return b;
   }
   function kogut(b, x, y, w) { b.k('#20242c').box(x - 1.6, y, -w, x + 1.6, y + 0.6, w); b.k('#d3282a', 0, 3).box(x - 1.4, y + 0.6, -w, x + 1.4, y + 2.1, -0.8); b.k('#2a62e0', 0, 4).box(x - 1.4, y + 0.6, 0.8, x + 1.4, y + 2.1, w); b.k('#e8ecf2').box(x - 1.2, y + 0.6, -0.8, x + 1.2, y + 1.7, 0.8); }
   function pudlo(typ, L, w, H, o) { // dostawczaki, autobusy: skrzynia z kabiną
     var b = new Bud(), d = 3, os = o.os, sl = o.sk || 6; b.k('#ffffff', 1).loft([[-L, d, H - 0.6, w - 0.4, 1.4], [-L + 1, d - 0.2, H, w, 1.6], [L - sl, d - 0.2, H, w, 1.8], [L - sl * 0.25, d - 0.2, H * o.czo, w - 0.2, 1.4], [L, d + 1, H * o.czo - 2.4, w - 0.8, 1.4]]); nadkola(b, os, w, o.r); kola(typ, os, w, o.r, 3); return b;
   }
+  fotel('dostaw', 13.5, 17.9, -5.5, 20, 9, 4, 14.2, 20, 11); fotel('karetka', 14.5, 18.2, -5.6, 21, 9, 4, 14.4, 20.4, 11.2); fotel('opanc', 18.5, 19.4, -6, 24.5, 9, 5.5, 16.4, 21.4, 12.2); fotel('bus', 48, 20, -6.3, 54, 9, 4.5, 9, 25, 12.7); fotel('smiec', 30, 19.2, -6.2, 34.5, 10, 5, 14.8, 21.4, 12.4); fotel('traktor', -6.5, 18.7, 0, 0.6, 12, 9.4, 12, 22.6, 7.6); fotel('smig', 4, 15.3, -3.6, 7.4, 10, 6.5, 10.8, 17, 8.8);
   var AUTA = {
     malusz: function () { return osobowy('malusz', { L: 34, w: 17, H: 14, pas: 9.2, maska: 8.6, bagaz: 9.4, k0: -15.5, k1: 7.5, k2: -10, k3: 2.5, r: 2.9, t: 0.6, p: 0.62, ko: 2.2, lm: { sz: 2.6, h: 2.4 } }); },
     sedan: function () { return osobowy('sedan', { L: 45, w: 19.4, H: 14, pas: 9, maska: 8.6, bagaz: 9.2, k0: -15, k1: 9, k2: -9, k3: 2, r: 3.3, t: 0.6, p: 0.64 }); },
@@ -103,16 +116,17 @@ var Modele = (function () {
      Jedna siatka dla wszystkich ludzi. Każdy wierzchołek wie, do której kości należy (k), z czego jest
      (mat: 0 koszula, 1 spodnie, 2 skóra, 3 włosy, 4 buty, 5 czerń, 6 biel, 7 kolor własny) i w jakim wariancie się pokazuje (w). */
   var KO = { tulow: 0, glowa: 1, ramieL: 2, przedL: 3, ramieP: 4, przedP: 5, udoL: 6, lydkaL: 7, udoP: 8, lydkaP: 9 };
-  var FRYZ = { krotkie: 1, dlugie: 2, czapka: 3, policja: 4, irokez: 5, kok: 6, kask: 7, lysy: 8, kapelusz: 9, beret: 10, afro: 11 }, RZECZ = { kij: 1, korek: 2, sikawka: 3, groch: 4, petarda: 5, fajer: 6, telefon: 7, torba: 8, wiatr: 9, mlynek: 10, zupa: 11 };
-  function czlowiek(prosty) { // prosty: sylwetka na dalszy plan
-    var b = new Bud(), K = []; if (prosty) b.ogr = 5; function cz(kosc, mat, fr, rz, f) { if (prosty && (mat === 6 && kosc > 5 || kosc === 1 && !fr && mat > 4)) return; var od = b.p.length / 3; b.k(mat === 7 ? '#8a5a34' : '#ffffff'); f(b); for (var i = od; i < b.p.length / 3; i++) K.push(kosc, mat, fr || 0, rz || 0); }
+  var FRYZ = { krotkie: 1, dlugie: 2, czapka: 3, policja: 4, irokez: 5, kok: 6, helm: 7, lysy: 8, kapelusz: 9, beret: 10, afro: 11, kask: 12 }, RZECZ = { kij: 1, korek: 2, sikawka: 3, groch: 4, petarda: 5, fajer: 6, telefon: 7, torba: 8, wiatr: 9, mlynek: 10, zupa: 11, flaga: 12, choragiew: 13, krzyz: 14 };
+  function czlowiek(prosty) { // prosty: 1 = dalszy plan, 2 = z daleka (bez butów, nakryć głowy i drobnych rzeczy w dłoni)
+    var b = new Bud(), K = []; if (prosty) b.ogr = prosty > 1 ? 4 : 5; function cz(kosc, mat, fr, rz, f) { if (prosty && (mat === 6 && kosc > 5 || kosc === 1 && !fr && mat > 4)) return; if (prosty > 1 && (fr || rz && rz < 12 || !rz && mat > 3)) return; var od = b.p.length / 3; b.k(mat === 7 ? '#8a5a34' : '#ffffff'); f(b); for (var i = od; i < b.p.length / 3; i++) K.push(kosc, mat, fr || 0, rz || 0); }
     // wzrost 17,6; biodra na 8.8, barki na 14.2
     cz(0, 1, 0, 0, function (q) { q.obly([[7.7, 0, 0, 1.0, 1.5], [8.4, 0, 0, 1.38, 1.95], [9.7, 0, 0, 1.3, 1.85]], 12); });
     cz(0, 5, 0, 0, function (q) { q.obly([[9.25, 0, 0, 1.4, 1.96], [9.75, 0, 0, 1.4, 1.96]], 12); }); cz(0, 7, 0, 0, function (q) { q.k('#c9a24a').box(1.34, 9.2, -0.32, 1.5, 9.8, 0.32); });
     cz(0, 0, 0, 0, function (q) { q.obly([[9.7, 0, 0, 1.44, 2.02], [11, 0.02, 0, 1.3, 1.84], [12.6, 0.1, 0, 1.52, 2.16], [13.8, 0.05, 0, 1.46, 2.32], [14.5, -0.05, 0, 1.1, 1.9], [14.95, -0.05, 0, 0.72, 0.95]], 12); });
-    cz(1, 2, 0, 0, function (q) { q.obly([[14.4, -0.05, 0, 0.66, 0.68], [15.6, 0, 0, 0.6, 0.62]], 8); q.kula(0, 16.62, 0, 1.3, 1.5, 1.14, 12, 8); q.kula(0.28, 15.75, 0, 0.98, 0.86, 0.86, 10, 6); q.kula(1.32, 16.25, 0, 0.3, 0.36, 0.2, 6, 4); q.kula(-0.05, 16.35, -1.16, 0.3, 0.42, 0.14, 6, 4); q.kula(-0.05, 16.35, 1.16, 0.3, 0.42, 0.14, 6, 4); });
+    var GL = [[14.95, 0.28, 0, 0.42, 0.38], [15.1, 0.28, 0, 0.64, 0.58], [15.3, 0.24, 0, 0.86, 0.75], [15.6, 0.15, 0, 1.09, 0.89], [15.9, 0.05, 0, 1.2, 1.01], [16.2, 0, 0, 1.26, 1.1], [16.62, 0, 0, 1.3, 1.14], [17.1, 0, 0, 1.23, 1.08], [17.5, 0, 0, 1.05, 0.92], [17.8, 0, 0, 0.8, 0.7], [18, 0, 0, 0.51, 0.45], [18.1, 0, 0, 0.21, 0.19]]; if (prosty) GL = GL.filter(function (o, i) { return i % 3 === 0 || i === 11; }); // głowa od brody po czubek, jedną gładką bryłą
+    cz(1, 2, 0, 0, function (q) { q.obly([[14.4, -0.05, 0, 0.66, 0.68], [15.6, 0, 0, 0.6, 0.62]], 8); q.obly(GL, 12); q.kula(1.32, 16.25, 0, 0.3, 0.36, 0.2, 6, 4); q.kula(-0.05, 16.35, -1.16, 0.3, 0.42, 0.14, 6, 4); q.kula(-0.05, 16.35, 1.16, 0.3, 0.42, 0.14, 6, 4); });
     cz(1, 6, 0, 0, function (q) { q.kula(1.03, 16.72, -0.46, 0.2, 0.2, 0.27, 6, 4); q.kula(1.03, 16.72, 0.46, 0.2, 0.2, 0.27, 6, 4); }); cz(1, 5, 0, 0, function (q) { q.kula(1.17, 16.7, -0.44, 0.1, 0.14, 0.13, 5, 4); q.kula(1.17, 16.7, 0.44, 0.1, 0.14, 0.13, 5, 4); });
-    cz(1, 7, 0, 0, function (q) { q.k('#8e4a3e').box(1.12, 15.5, -0.4, 1.27, 15.66, 0.4); q.k('#3a2a22').box(1.02, 17.04, -0.76, 1.24, 17.2, -0.2).box(1.02, 17.04, 0.2, 1.24, 17.2, 0.76); });
+    cz(1, 7, 0, 0, function (q) { q.k('#8e4a3e').kula(1, 15.58, 0, 0.29, 0.1, 0.44, 10, 4); q.k('#3a2a22').kula(0.99, 17.13, -0.48, 0.2, 0.1, 0.33, 7, 4).kula(0.99, 17.13, 0.48, 0.2, 0.1, 0.33, 7, 4); });
     [[2, 3, -1], [4, 5, 1]].forEach(function (r) {
       var z = r[2] * 2.72; cz(r[0], 0, 0, 0, function (q) { q.obly([[11.3, 0, z, 0.72, 0.68], [12.4, 0, z, 0.76, 0.72], [13.7, 0, z, 0.86, 0.8], [14.35, 0, z - r[2] * 0.12, 0.7, 0.66], [14.7, 0, z - r[2] * 0.3, 0.3, 0.3]], 8); });
       cz(r[1], 2, 0, 0, function (q) { q.obly([[8.75, 0.02, z, 0.38, 0.35], [10.3, 0, z, 0.52, 0.48], [11.6, 0, z, 0.56, 0.54]], 8); q.kula(0.02, 8.25, z, 0.46, 0.68, 0.34, 7, 5); q.kula(0.42, 8.5, z - r[2] * 0.12, 0.2, 0.4, 0.18, 5, 3); });
@@ -122,11 +136,16 @@ var Modele = (function () {
       cz(r[1], 1, 0, 0, function (q) { q.obly([[0.9, 0, z, 0.6, 0.56], [2.8, -0.08, z, 0.74, 0.64], [4.75, 0.04, z, 0.74, 0.68]], 8); });
       cz(r[1], 4, 0, 0, function (q) { q.obly([[0.3, 0.42, z, 1.32, 0.7], [0.8, 0.36, z, 1.22, 0.66], [1.35, -0.1, z, 0.66, 0.58]], 9); }); cz(r[1], 6, 0, 0, function (q) { q.obly([[0, 0.42, z, 1.34, 0.72], [0.32, 0.42, z, 1.34, 0.72]], 9); });
     });
-    // włosy i nakrycia głowy
-    cz(1, 3, 1, 0, function (q) { q.kula(-0.15, 17.05, 0, 1.42, 1.32, 1.28, 8, 4); }); cz(1, 3, 2, 0, function (q) { q.kula(-0.15, 17.05, 0, 1.45, 1.35, 1.32, 8, 4); q.box(-1.5, 13.6, -1.35, -0.35, 17, 1.35, { x: 0, z: 0.2 }); }); cz(1, 3, 6, 0, function (q) { q.kula(-0.15, 17.05, 0, 1.42, 1.3, 1.28, 8, 4); q.kula(-1.2, 18.3, 0, 0.75, 0.75, 0.75, 6, 4); }); cz(1, 3, 11, 0, function (q) { q.kula(-0.35, 17.5, 0, 2.1, 1.9, 2.1, 8, 5); });
-    cz(1, 3, 5, 0, function (q) { q.box(-1.4, 17.2, -0.3, 1, 19.3, 0.3, { x: 0.2, x2: 0.7 }); }); cz(1, 3, 3, 0, function (q) { q.kula(-0.1, 17.2, 0, 1.42, 1.2, 1.3, 8, 4); q.box(0.9, 17, -0.95, 2.4, 17.3, 0.95); }); cz(1, 7, 3, 0, function (q) { q.k('#3f2c20'); q.box(-1.35, 15.9, -1.05, -0.5, 17.1, 1.05); });
-    cz(1, 5, 4, 0, function (q) { q.walec('y', -0.1, 17.3, 0, 1.4, 1.9, 1.1, 8); q.box(0.9, 17.2, -1, 2.1, 17.5, 1); }); cz(1, 6, 4, 0, function (q) { q.box(1.5, 17.6, -0.35, 1.8, 18.3, 0.35); }); cz(1, 3, 7, 0, function (q) { q.kula(0, 16.9, 0, 1.75, 1.85, 1.65, 8, 5); }); cz(1, 5, 7, 0, function (q) { q.box(1.1, 16.2, -1.1, 1.85, 17.3, 1.1); });
-    cz(1, 7, 9, 0, function (q) { q.walec('y', -0.1, 17.4, 0, 2.3, 2.3, 0.25, 10); q.walec('y', -0.1, 17.6, 0, 1.4, 1.2, 1.3, 8); }); cz(1, 3, 10, 0, function (q) { q.kula(-0.3, 17.7, 0.3, 1.8, 0.75, 1.8, 8, 4); }); cz(1, 7, 10, 0, function (q) { q.k('#d6d3ce'); q.box(-1.4, 15.7, -1.1, -0.4, 17.4, 1.1); });
+    // włosy i nakrycia głowy: tyl = włosy na potylicy i nad uszami, czub = czupryna z linią włosów nad czołem
+    function tyl(q) { return q.kula(-0.43, 16.45, 0, 1.03, 1.12, 1.18, 8, 5); } function czub(q) { return q.kula(-0.2, 17, 0, 1.36, 1.34, 1.27, 12, 6); } var SIWE = '#b9b5ae', CIEMNE = '#3f2c20';
+    [1, 2, 6].forEach(function (f) { cz(1, 3, f, 0, function (q) { tyl(czub(q)); }); }); if (prosty > 1) cz(1, 3, 0, 0, czub); [3, 4, 9, 12].forEach(function (f) { cz(1, 7, f, 0, function (q) { tyl(q.k(CIEMNE)); }); });
+    cz(1, 3, 2, 0, function (q) { q.obly([[13.1, -1.42, 0, 0.28, 0.85], [14.2, -1.08, 0, 0.6, 1.2], [15.6, -0.62, 0, 0.98, 1.36], [16.9, -0.3, 0, 1.25, 1.3]], 10); }); cz(1, 3, 6, 0, function (q) { q.kula(-1.22, 18.15, 0, 0.74, 0.7, 0.74, 9, 5); }); cz(1, 3, 11, 0, function (q) { q.kula(-0.64, 17.6, 0, 1.87, 1.72, 1.96, 12, 7); });
+    cz(1, 3, 5, 0, function (q) { q.kula(-0.34, 17.6, 0, 1.45, 1.85, 0.27, 12, 8); }); cz(1, 3, 3, 0, function (q) { q.kula(-0.08, 17.3, 0, 1.43, 1.12, 1.31, 12, 6); q.obly([[16.98, 1.2, 0, 1.3, 1.02], [17.16, 1.15, 0, 1.24, 0.98]], 12); });
+    cz(1, 5, 4, 0, function (q) { q.obly([[17.05, -0.05, 0, 1.36, 1.24], [17.7, -0.05, 0, 1.42, 1.3], [18.2, -0.1, 0, 1.95, 1.8], [18.5, -0.15, 0, 1.6, 1.5]], 12); q.obly([[17.02, 1.05, 0, 1.15, 1], [17.18, 1, 0, 1.1, 0.96]], 10); }); cz(1, 6, 4, 0, function (q) { q.box(1.42, 17.45, -0.32, 1.72, 18.1, 0.32); });
+    cz(1, 3, 7, 0, function (q) { q.kula(0, 16.7, 0, 1.78, 1.85, 1.62, 12, 7); }); cz(1, 5, 7, 0, function (q) { q.obly([[16.15, 0.75, 0, 1.08, 1.32], [17.25, 0.75, 0, 1.08, 1.32]], 12); }); // pełny kask z szybką
+    cz(1, 3, 12, 0, function (q) { q.obly([[17.1, -0.05, 0, 1.54, 1.4], [17.5, -0.05, 0, 1.52, 1.38], [17.95, -0.05, 0, 1.36, 1.24], [18.3, -0.05, 0, 1.04, 0.95], [18.54, -0.05, 0, 0.62, 0.56], [18.62, -0.05, 0, 0.2, 0.18]], 12); q.obly([[17.02, 0.12, 0, 1.86, 1.55], [17.18, 0.12, 0, 1.8, 1.5]], 14); q.obly([[17.2, -0.05, 0, 1.6, 0.24], [17.65, -0.05, 0, 1.56, 0.24], [18.15, -0.05, 0, 1.26, 0.22], [18.55, -0.05, 0, 0.7, 0.2], [18.72, -0.05, 0, 0.2, 0.14]], 8); }); // kask z budowy
+    cz(1, 3, 9, 0, function (q) { q.obly([[17.2, -0.05, 0, 2.35, 2.25], [17.38, -0.05, 0, 2.35, 2.25]], 16); q.obly([[17.38, -0.08, 0, 1.36, 1.24], [18.5, -0.08, 0, 1.24, 1.1], [18.9, -0.08, 0, 0.95, 0.8]], 12); }); cz(1, 7, 9, 0, function (q) { q.k('#4a2a1c').obly([[17.36, -0.08, 0, 1.41, 1.29], [17.75, -0.08, 0, 1.38, 1.26]], 12); });
+    cz(1, 3, 10, 0, function (q) { q.kula(-0.3, 17.72, 0.25, 1.78, 0.72, 1.72, 12, 5); q.kula(-0.3, 18.45, 0.25, 0.16, 0.22, 0.16, 5, 3); }); cz(1, 7, 10, 0, function (q) { q.k(SIWE).kula(-0.4, 16.55, 0, 1.12, 1.2, 1.25, 10, 5); });
     // rzeczy w prawej dłoni (lufa wzdłuż przedramienia, czyli w dół w pozycji zerowej; +x to góra broni, gdy ręka jest wyciągnięta)
     var DR = '#8a5a34', ST = '#2b2e36', JA = '#5d626e', Z = 2.95;
     cz(5, 7, 0, 1, function (q) { q.k('#b98a50').walec('y', 0, 3.4, Z, 0.24, 0.3, 5.8, 6); q.k('#c99a5c').obrecz(0, 1.9, Z, 1.75, 0.2, 12).obrecz(-0.95, 0.1, Z, 1.25, 0.18, 10).obrecz(0.95, 0.1, Z, 1.25, 0.18, 10).obrecz(0, -1.3, Z, 1.1, 0.18, 10); q.k('#7a4a26').box(-0.36, 3.2, Z - 0.36, 0.36, 4.2, Z + 0.36); });
@@ -139,7 +158,11 @@ var Modele = (function () {
     cz(5, 7, 0, 10, function (q) { var i, a; q.k(JA); for (i = 0; i < 6; i++) { a = i * 1.047; q.walec('y', 0.2 + Math.cos(a) * 0.62, -1.6, Z + Math.sin(a) * 0.62, 0.24, 0.24, 7.2, 6); } q.k(ST).walec('y', 0.2, -1, Z, 0.98, 0.98, 0.5, 10).walec('y', 0.2, 2.4, Z, 0.98, 0.98, 0.5, 10).walec('y', 0.2, 5.4, Z, 1.25, 1.1, 4, 10); q.k('#c9a24a').walec('z', -1.5, 7, Z - 0.9, 1.3, 1.3, 1.8, 10); q.k('#c8372a').box(1.2, 5.8, Z - 0.3, 1.9, 9, Z + 0.3); });
     cz(5, 7, 0, 11, function (q) { q.k('#8fc06a').walec('y', 0, 5.6, Z, 0.95, 0.95, 2.2, 9, 1); q.k('#d8e4e8').walec('y', 0, 7.8, Z, 0.95, 0.75, 0.5, 9); q.k('#d3282a').walec('y', 0, 8.3, Z, 0.85, 0.85, 0.5, 9); q.k('#f4f1ea').box(-0.5, 6.2, Z + 0.86, 0.5, 7.3, Z + 1); q.k('#ffb02e').walec('y', 0, 8.8, Z, 0.3, 0.05, 1.1, 5); });
     cz(3, 5, 0, 7, function (q) { q.box(-0.6, 7.2, -3.3, 0.6, 8.8, -2.9); }); cz(3, 7, 0, 8, function (q) { q.k('#f4f1ea').box(-1.5, 3.6, -3.5, 1.5, 7.8, -2.4, { x: 0.4, z: 0.2 }); });
-    var g = b.geo(); g.setAttribute('kosc', new THREE.Float32BufferAttribute(K, 4)); return g;
+    // niesione przez pielgrzymów, oparte o tułów, więc nie kołyszą się z ręką
+    cz(0, 7, 0, 12, function (q) { q.k('#c9b58a').walec('y', 1.9, 8, 1.6, 0.18, 0.18, 26, 5); q.k('#f4f1ea').box(-8.6, 30.6, 1.5, 1.8, 33.8, 1.7); q.k('#d3202a').box(-8.6, 27.4, 1.5, 1.8, 30.6, 1.7); });
+    cz(0, 7, 0, 13, function (q) { q.k('#c9b58a').walec('y', 1.9, 8, 1.6, 0.18, 0.18, 24, 5).box(1.7, 31.4, -1.8, 2.1, 31.8, 5); q.k('#f3c21a').box(1.8, 21, -1.6, 2, 31.4, 1.6); q.k('#f4f1ea').box(1.8, 21, 1.6, 2, 31.4, 4.8); });
+    cz(0, 7, 0, 14, function (q) { q.k('#6b4424').box(1.6, 8, 1.3, 2.2, 34, 1.9).box(1.6, 28.6, -2.8, 2.2, 29.3, 6); });
+    return b.geo(K);
   }
 
   /* ---------- przedmioty ---------- */
@@ -151,6 +174,7 @@ var Modele = (function () {
     wozek: function (b) { b.k('#b9bfc9').box(-4, 4, -2.6, 4, 8.6, 2.6, { x: -0.6 }); b.k('#8a8f9c').box(-3.6, 1.4, -2.4, 3.6, 2, 2.4).box(-5.6, 8.6, -2.8, -4.4, 9.4, 2.8); b.k('#d3282a').box(-5.8, 9, -1.6, -4.4, 9.8, 1.6); b.k('#1c1d22').box(-3.4, 0, -2.4, -2.4, 1.4, -1.8).box(2.4, 0, -2.4, 3.4, 1.4, -1.8).box(-3.4, 0, 1.8, -2.4, 1.4, 2.4).box(2.4, 0, 1.8, 3.4, 1.4, 2.4); },
     beczka: function (b) { b.k('#2b6ca3').walec('y', 0, 0, 0, 2.9, 2.9, 8.8, 10, 1); b.k('#f3b229').walec('y', 0, 3.6, 0, 3, 3, 1.6, 10, 1); }, smietnik: function (b) { b.k('#2f6f45').box(-6, 1.4, -8, 6, 11, 8, { x: -0.8 }); b.k('#23252c').box(-7, 11, -8.6, 7, 12.4, 8.6, { x: 1, z: 1 }).box(-5, 0, -7, -3.6, 1.4, -5.6).box(3.6, 0, 5.6, 5, 1.4, 7).box(-5, 0, 5.6, -3.6, 1.4, 7).box(3.6, 0, -7, 5, 1.4, -5.6); },
     lezak: function (b) { b.k('#f4f1ea').box(-6, 2.6, -2.6, 4, 3.4, 2.6); b.k('#1d8fbf').box(-6.2, 3.4, -2, 4, 3.7, 2); b.k('#f4f1ea').quad([4, 3, -2.6], [8, 7, -2.6], [8, 7, 2.6], [4, 3, 2.6], [10, 0, 0]).quad([4, 3, -2.6], [8, 7, -2.6], [8, 7, 2.6], [4, 3, 2.6], [0, 10, 0]); b.box(-5, 0, -2.4, -4.4, 2.6, -1.8).box(-5, 0, 1.8, -4.4, 2.6, 2.4).box(3, 0, -2.4, 3.6, 2.6, -1.8).box(3, 0, 1.8, 3.6, 2.6, 2.4); }, paleta: function (b) { b.k('#b98a50'); for (var i = 0; i < 5; i++) b.box(-6, 1.4, -4 + i * 1.8, 6, 2, -2.8 + i * 1.8); b.box(-6, 0, -4, -4.6, 1.4, 4.4).box(4.6, 0, -4, 6, 1.4, 4.4); b.k('#a5563f').box(-5, 2, -3, 4.6, 8, 3.4); },
+    zapora: function (b) { b.k('#8a8f9c').box(-0.7, 0, -14, 0.7, 13, -12.8).box(-0.7, 0, 12.8, 0.7, 13, 14); b.k('#3a3d46').box(-4.5, 0, -14.4, 4.5, 0.9, -12.4).box(-4.5, 0, 12.4, 4.5, 0.9, 14.4); for (var i = 0; i < 16; i++) b.k(i % 2 ? '#d3282a' : '#f4f1ea').box(-1.2, i < 8 ? 9 : 4.4, -16 + (i % 8) * 4, 0.9, i < 8 ? 12.6 : 7.2, -12 + (i % 8) * 4); b.k('#ffb02a', 0, 5).box(-0.8, 13, -14.4, 0.8, 15.4, -12.4).box(-0.8, 13, 12.4, 0.8, 15.4, 14.4); },
     pacholek: function (b) { b.k('#ef6a1a').box(-2.4, 0, -2.4, 2.4, 0.6, 2.4).walec('y', 0, 0.6, 0, 1.7, 0.4, 6, 8, 1); b.k('#f4f1ea').walec('y', 0, 2.8, 0, 1.3, 0.95, 1.5, 8, 1); }, opona: function (b) { b.k('#1c1d22').walec('y', 0, 0, 0, 3.4, 3.4, 2.2, 10, 1).walec('y', 0.4, 2.2, 0.3, 3.4, 3.4, 2.2, 10, 1); b.k('#3a3d46').walec('y', 0.4, 4.3, 0.3, 1.8, 1.8, 0.2, 8); },
     dystrybutor: function (b) { b.k('#f4f1ea').box(-2.6, 0, -4, 2.6, 15, 4); b.k('#d3282a').box(-2.8, 11, -4.2, 2.8, 15.4, 4.2); b.k('#7fe0a0', 0, 5).box(2.5, 11.6, -2.6, 3, 14, 2.6).box(-3, 11.6, -2.6, -2.5, 14, 2.6); b.k('#23252c').box(-2.7, 5, 4, -1, 11, 5).box(1, 5, -5, 2.7, 11, -4); },
     krasnal: function (b) { b.k('#2b6ca3').walec('y', 0, 1, 0, 2, 1.4, 3.6, 8, 1); b.k('#5a3a24').box(-1.6, 0, -1.7, 2, 1.2, -0.3).box(-1.6, 0, 0.3, 2, 1.2, 1.7); b.k('#e8b48c').kula(0.2, 5.6, 0, 1.4, 1.3, 1.4, 8, 5).kula(1.6, 5.5, 0, 0.45, 0.4, 0.45, 5, 3); b.k('#f4f1ea').kula(0.8, 4.4, 0, 1.1, 1.5, 1.2, 7, 4); b.k('#d3282a').walec('y', 0, 6.1, 0, 1.6, 0.05, 4.4, 8, 1); },
@@ -158,5 +182,5 @@ var Modele = (function () {
     walizka: function (b) { b.k('#6b3f22').box(-5, 0, -1.6, 5, 7.4, 1.6); b.k('#f3c93a').box(-3.4, 5, 1.5, -2.4, 6.2, 1.9).box(2.4, 5, 1.5, 3.4, 6.2, 1.9).box(-1.8, 7.4, -0.4, 1.8, 8.6, 0.4); }, strzala: function (b) { b.k('#ffffff').walec('y', 0, 0, 0, 0.05, 5, 8, 4); }
   };
   function grat(t) { var b = new Bud(); (GRATY[t] || GRATY.skrzynka)(b); return b.geo(); }
-  return { Bud: Bud, rgb: rgb, bajty: bajty, AUTA: AUTA, KOLA: KOLA, auto: function (t) { return AUTA[t]().geo(); }, kolo: function () { return kolo().geo(); }, smiglo: function () { return smiglo().geo(); }, czlowiek: czlowiek, prosty: function () { return czlowiek(true); }, grat: grat, GRATY: Object.keys(GRATY), FRYZ: FRYZ, RZECZ: RZECZ, KO: KO };
+  return { Bud: Bud, rgb: rgb, bajty: bajty, AUTA: AUTA, KOLA: KOLA, KAB: KAB, auto: function (t) { return AUTA[t]().geo(); }, kolo: function () { return kolo().geo(); }, smiglo: function () { return smiglo().geo(); }, czlowiek: czlowiek, prosty: function () { return czlowiek(true); }, zDaleka: function () { return czlowiek(2); }, grat: grat, GRATY: Object.keys(GRATY), FRYZ: FRYZ, RZECZ: RZECZ, KO: KO };
 })();

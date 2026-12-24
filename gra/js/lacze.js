@@ -5,7 +5,7 @@ var Lacze = (function () {
   function nowe(naM) {
     var L = { zywe: false, pc: null, k: null }; L.pc = new RTCPeerConnection({ iceServers: [] });
     L.podepnij = function (k) { L.k = k; k.onopen = function () { L.zywe = true; }; k.onclose = function () { L.zywe = false; }; k.onmessage = function (e) { var m; try { m = JSON.parse(e.data); } catch (z) { return; } naM(m); }; };
-    L.pc.onconnectionstatechange = function () { if (/failed|closed|disconnected/.test(L.pc.connectionState)) L.zywe = false; };
+    L.pc.onconnectionstatechange = L.pc.oniceconnectionstatechange = function () { L.zywe = /^(connected|completed)$/.test(L.pc.connectionState || L.pc.iceConnectionState) && !!L.k && L.k.readyState === 'open'; }; // connectionState jest dopiero od Chromium 72
     L.wyslij = function (m) { if (!L.zywe || L.k.readyState !== 'open') return false; try { L.k.send(JSON.stringify(m)); return true; } catch (e) { return false; } };
     L.zamknij = function () { L.zywe = false; try { L.pc.close(); } catch (e) {} };
     return L;
