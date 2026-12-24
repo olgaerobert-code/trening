@@ -39,7 +39,7 @@ var Czestochowa = (function () {
     { id: 'jakub', x: 10050, y: 3245, foto: [10034, 3200, 56, 10050, 3400, 80, 66], fakt: 'Zbudowany w latach 1870–1872 jako cerkiew. Dziś jest kościołem katolickim.' },
     { id: 'aleje', x: 9420, y: 2960, foto: [9190, 2960, 112, 11300, 2960, 140, 50], fakt: 'Zaprojektował je Jan Bernhard, wytyczono w 1818 roku: prosto na wieżę Jasnej Góry.' },
     { id: 'zamek', x: 11016, y: 2076, foto: [10950, 2215, 80, 11440, 1840, 165, 62], fakt: 'Wieża jest u podstawy kwadratowa, wyżej okrągła, a na szczycie ośmioboczna i z cegły.' },
-    { id: 'zuzel', x: 9730, y: 4132, foto: [9352, 3990, 92, 9700, 4085, 48, 64], fakt: 'Wieczorem tor oświetla 26 masztów ustawionych dookoła stadionu.' },
+    { id: 'zuzel', x: 9730, y: 4132, foto: [9665, 3735, 178, 9795, 4420, -45, 56], fakt: 'Wieczorem tor oświetla 26 masztów ustawionych dookoła stadionu.' },
     { id: 'katedra', x: 11080, y: 3985, foto: [10712, 3985, 44, 11300, 3985, 210, 62], fakt: 'Budowano ją do 1927 roku, a wieże i tak jeszcze długo czekały na ukończenie.' },
     { id: 'zapalki', x: 10550, y: 2240, foto: [10460, 2300, 50, 10560, 2000, 80, 60], fakt: 'Pożar fabryki sfilmowano w 1913 roku. To jeden z najstarszych zachowanych polskich filmów.' },
     { id: 'huta', x: 10556, y: 3930, foto: [10440, 4150, 150, 10560, 3930, 90, 60], fakt: 'Budowano ją w latach 1896–1902. Słynie z grubych blach, także okrętowych.' }

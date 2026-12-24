@@ -191,12 +191,12 @@
   function przejazd(d) { return (d.f.S || d.f.N || '').split(' ').indexOf('p') >= 0; }
 
   /* ---------- rzeczy na promenadzie: jedne współrzędne dla kolizji i rysunku ----------
-     Po obu stronach osi biegną pasy zieleni [x, x2] z krawężnikiem; drzewa stoją co 44, między nimi rośnie żywopłot, a w kilku przęsłach jest przejście albo ławeczka poetki. */
+     Po obu stronach osi biegną pasy zieleni [x, x2] z krawężnikiem; drzewa stoją co 44, między nimi rośnie żywopłot, a w środku każdego pasa jest przejście albo ławeczka poetki. */
   var PASY = [[9302, 9478, 4], [9522, 9698, 4], [10402, 10528, 3], [10572, 10698, 3]], DRZ = [], ZYW = [], LAW = [], OGR = [], STOLY = [], DONICE = [[9697, 54], [10403, 54], [10697, 54]], BUDKI = [[10410, 2407, 14], [10463, 2407, 15], [10593, 2407, 14], [10646, 2407, 15]];
   /* latarnie [x, y, strona, czteroramienna]: stoją za lipami, od strony jezdni, żeby nic nie wchodziło w widok na wieżę */
   var LAT = []; [[9309, 1], [9434], [9566], [9692], [10409, 1], [10522], [10657]].forEach(function (t) { [-1, 1].forEach(function (s) { LAT.push([t[0], OS + s * 88, s, t[1]]); }); });
   var SLUP = { x: 9390, y: OS - 57 }, ROWERY = { x: 9610, y: OS + 80 }, POETKA = { x: 10487, y: OS + 74 };
-  PASY.forEach(function (p, n) { [-1, 1].forEach(function (s) { var i, x0 = p[0] + (p[2] > 3 ? 22 : 19); for (i = 0; i < p[2]; i++) DRZ.push([x0 + i * 44, OS + s * 78]); for (i = 0; i < p[2] - 1; i++) { var x = x0 + 22 + i * 44, zy = p[2] > 3 ? i !== 1 : i === (n === 2 ? 0 : 1); if (zy) LAW.push([x, OS + s * 57.5, s]); if (zy || '0+1-2-3+'.indexOf(n + (s < 0 ? '-' : '+')) >= 0) ZYW.push([x - 17.5, OS + s * 80 - 5, 35, 10]); else OGR.push([x, s, n]); } }); });
+  PASY.forEach(function (p, n) { [-1, 1].forEach(function (s) { var i, x0 = p[0] + (p[2] > 3 ? 22 : 19); for (i = 0; i < p[2]; i++) DRZ.push([x0 + i * 44, OS + s * 78]); for (i = 0; i < p[2] - 1; i++) { var x = x0 + 22 + i * 44, zy = p[2] > 3 ? i !== 1 : i === (n === 2 ? 0 : 1); if (zy) { LAW.push([x, OS + s * 57.5, s]); ZYW.push([x - 17.5, OS + s * 80 - 5, 35, 10]); } else OGR.push([x, s, n]); } }); });
   /* ogródki kawiarniane: przed kamienicami cofniętymi od linii zabudowy o 20 jednostek (pole og: kolor parasoli), poza chodnikiem, którym wracają pielgrzymi */
   var OG = DOMY.filter(function (d) { return d.og; }).map(function (d) { var s = d.f.S ? 1 : -1, F = s > 0 ? d.y + d.d : d.y; [12.5, d.w - 12.5].forEach(function (x, i) { STOLY.push([d.x + x, F + s * 13, d.og, i]); }); return { x: d.x, w: d.w, F: F, s: s, don: [d.x + 1, d.x + d.w - 12].map(function (x) { return [x, F + s * 21.5 - 2.5, 11, 5]; }) }; });
 
