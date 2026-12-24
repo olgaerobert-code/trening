@@ -286,8 +286,10 @@ var Scena3D = (function () {
   var DOJAZD = 1.9; function kamWroc(g, k, e) { if (!k.luk) k.luk = wolnyLuk(g.x, g.y, 24, [[-PI / 2 + 1.35, 1], [-PI / 2 - 1.35, -1], [-PI / 2 + 0.7, 1], [-PI / 2 - 0.7, -1]]); var u = gladko((e - 0.35) / (DOJAZD - 0.35)), a = -PI / 2 + 0.16 * k.luk[1]; k.a = kat(a + kat(k.luk[0] - a) * u); k.p = 0.24 - 0.02 * u; k.d = 215 - 157 * u; return 18 + 40 * (1 - u); }
   /* w dolinie kamera patrzy trochę wyżej, gdy ktoś jest zwrócony ku wieży klasztoru: ma się zmieścić w kadrze aż po krzyż */
   function kuWiezy(g, k, h, dol, dt) {
-    var w = Czestochowa.WIEZA, dx = w[0] - cam.position.x, dy = w[1] - cam.position.z, o = Math.hypot(dx, dy), q = Math.abs(kat(Math.atan2(dy, dx) - k.a)), c = 0;
-    if (cam.position.x > P.DOL.W - 60 && o > 320 && g.stan === 'ok' && !g.pad && !(k.cel > 0.01)) c = ogr(Math.atan2(w[2] - h, o) + 0.03 + dol - (k.fv || 60) * PI / 360, 0, g.auto ? 0.1 : 0.2) * ogr((0.8 - q) / 0.35, 0, 1) * ogr((o - 320) / 300, 0, 1);
+    var c = 0; if (cam.position.x > P.DOL.W - 60 && g.stan === 'ok' && !g.pad && !(k.cel > 0.01)) [Czestochowa.WIEZA.concat(320, 300, 0.2, 0.1), [10050, 3416, 206, 190, 90, 0.2, 0.08]].forEach(function (w) { // x, y, wysokość, od jakiej odległości, na ilu się rozkręca, najwięcej pieszo i autem; drugi wpis to kopuła św. Jakuba
+      var dx = w[0] - cam.position.x, dy = w[1] - cam.position.z, o = Math.hypot(dx, dy), q = Math.abs(kat(Math.atan2(dy, dx) - k.a));
+      if (o > w[3]) c = Math.max(c, ogr(Math.atan2(w[2] - h, o) + 0.03 + dol - (k.fv || 60) * PI / 360, 0, g.auto ? w[6] : w[5]) * ogr((0.8 - q) / 0.35, 0, 1) * ogr((o - w[3]) / w[4], 0, 1));
+    });
     k.wz = (k.wz || 0) + (c - (k.wz || 0)) * Math.min(1, 1.8 * dt); if (k.wz > 0.002) cam.rotateX(k.wz);
   }
   function kamera(g, dt, m) { // g.kam: kurs kamery a, pochylenie p, odległość d, dodatkowy obrót z prawego kciuka
