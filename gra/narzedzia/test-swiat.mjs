@@ -1,10 +1,10 @@
 /* Rozgrywka bez obrazu. Boty grają rundę rywalizacji (2–10 osób) i przechodzą całą fabułę.
    node narzedzia/test-swiat.mjs            wszystko naraz (ok. minuty)
-   node narzedzia/test-swiat.mjs rywal 4 | misja zupa   pojedynczy przypadek */
+   node narzedzia/test-swiat.mjs rywal 4 | misja zupa | bron x   pojedynczy przypadek */
 import { createRequire } from 'module'; import { spawn } from 'child_process'; import { fileURLToPath } from 'url';
 const req = createRequire(import.meta.url), P = globalThis.Plan = req('../js/plan.js'), S = globalThis.Swiat = req('../js/swiat.js'), M = req('../js/misje.js'), [co, arg] = process.argv.slice(2), los = (a, b) => a + Math.random() * (b - a);
 if (!co) {
-  const zad = [2, 4, 7, 10].map(n => ['rywal', n]).concat(M.lista().map(m => ['misja', m.id])); let zle = 0, i = 0;
+  const zad = [['bron', 'wszystkie']].concat([2, 4, 7, 10].map(n => ['rywal', n])).concat(M.lista().map(m => ['misja', m.id])); let zle = 0, i = 0;
   await Promise.all(Array.from({ length: 4 }, async () => { while (i < zad.length) { const z = zad[i++]; await new Promise(ok => { const p = spawn(process.execPath, [fileURLToPath(import.meta.url), ...z.map(String)]); let t = ''; p.stdout.on('data', d => t += d); p.stderr.on('data', d => t += d); p.on('close', k => { if (k) zle++; console.log((k ? 'ŹLE ' : 'ok  ') + z.join(' ') + '  ' + t.trim().split('\n').slice(-(k ? 6 : 1)).join('\n')); ok(); }); }); } }));
   process.exit(zle ? 1 : 0);
 }
@@ -18,7 +18,19 @@ function mysl(W, g, cel) {
   if (g.auto && !woda && h < 330 && v > 240 && !cel?.ruch) { g.auto.vx *= 0.93; g.auto.vy *= 0.93; } // hamuje przed zakrętem
   if (v < 12 && d > 40) { if (++b.s > 12) { b.c = 9; b.s = 0; b.w = undefined; b.r = los(-1.2, 1.2); } } else b.s = 0; if (b.c > 0) { b.c--; const [x, y] = g.k, a = b.r + (g.auto ? 3.14 : 1.2); g.k = [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]; }
 }
-if (co === 'rywal') {
+if (co === 'bron') { // każda broń: trafia rywala, przechodnia i auto, zużywa amunicję, przeładowuje się
+  const zle = [], spr = (w, t) => { if (!w) zle.push(t); }, wyn = [];
+  for (const id of S.KOLEJ) {
+    const B = S.BRON[id], W = S.nowy({ gracze: ['a', 'b'].map(p => ({ pid: p, nick: p, postac: 'x' })) }), [g, r] = W.gracze, x = 2700, y = 2870, odl = B.wrecz ? 16 : B.rzut ? 95 : 130; let zd = {}, cel = null;
+    const ustaw = () => { W.ludzie = W.ludzie.filter(l => l === cel); W.auta = W.auta.filter(c => c === cel); Object.assign(g, { x, y, k: [0, 0], vx: 0, vy: 0, stan: 'ok', hp: 100, nietyk: 0, patrzy: 0, a: 0, patrzyK: 0, gw: 0 }); if (cel) { cel.x = x + odl; cel.y = y; cel.vx = cel.vy = 0; } }, kr = n => { for (let i = 0; i < n; i++) { ustaw(); W.krok(1 / 60); for (const z of W.zd) zd[z.co] = (zd[z.co] || 0) + 1; W.zd.length = 0; } };
+    W.czas = 0; g.arsenal = { piesc: 1 }; g.bron = 'piesc'; if (id !== 'piesc') { W.wezBron(g, id); spr(g.bron !== id, id + ': wybrana broń, której nie ma'); W.dajBron(g, id); } W.wezBron(g, id); spr(g.bron === id, id + ': nie da się wybrać');
+    r.x = 200; r.y = 200; const am0 = g.arsenal[id]; Object.assign(r, { stan: 'ok', nietyk: 0, hp: 100, auto: null }); cel = r; let n = 0; g.atak = 1; while (r.hp > 0 && r.stan === 'ok' && n < 1500) { kr(1); n++; if (!g.arsenal[id]) break; } g.atak = 0; spr(r.hp < 100 || r.stan !== 'ok', id + ': nie rani rywala'); wyn.push(id + ' ' + (n / 60).toFixed(1) + ' s'); if (!B.wrecz) spr(g.arsenal[id] < am0 || !g.arsenal[id], id + ': nie zużywa amunicji');
+    if (B.v) spr(zd.traf > 0, id + ': brak potwierdzenia trafienia'); if (B.plonie) spr(zd.rozlew > 0, id + ': nie rozlała się');
+    r.x = 200; r.y = 200; r.stan = 'ok'; r.hp = 100; r.nietyk = W.t + 1e6; const c = W.auto('fura', x + odl, y, 1.57); if (!W.auta.includes(c)) W.auta.push(c); { cel = c; const h0 = c.hp; if (id !== 'piesc') W.dajBron(g, id); W.wezBron(g, id); g.atak = 1; kr(400); g.atak = 0; spr(c.hp < h0 || c.wrak, id + ': nie uszkadza auta'); }
+    if (B.mag && B.mag > 1) { cel = null; g.arsenal[id] = B.mag * 2; W.wezBron(g, id); g.bron = id; g.laduje = 0; g.mag[id] = B.mag; zd = {}; g.atak = 1; let k = 0; while (!g.laduje && k++ < 1500) kr(1); spr(zd.przeladuj === 1, id + ': nie przeładowuje się'); spr(W.wMag(g) === 0, id + ': przeładowanie za wcześnie'); spr(g.arsenal[id] === B.mag, `${id}: zły stan ${g.arsenal[id]}`); const s0 = zd.strzal; kr(Math.floor(B.prz * 60) - 4); spr(zd.strzal === s0, id + ': strzela w trakcie przeładowania'); g.atak = 0; kr(12); spr(W.wMag(g) === B.mag, id + ': magazynek niepełny ' + W.wMag(g)); }
+  }
+  if (zle.length) throw Error(zle.join('; ')); console.log('wszystkie bronie działają; czas pokonania rywala: ' + wyn.join(', '));
+} else if (co === 'rywal') {
   const N = +arg, SEK = 170, W = S.nowy({ gracze: Array.from({ length: N }, (_, i) => ({ pid: 'p' + i, nick: 'G' + i, postac: 'x', fory: i === 1 })) }), ile = {}; let bud = 0, mx = 0, t0 = performance.now(), im = new Set();
   for (let i = 0; i < SEK * 60; i++) {
     W.zostalo = SEK - i / 60; if (i === 1200 && N < 10) W.dodaj({ pid: 'nowy', nick: 'Nowy', postac: 'x' }); if (i === 6000 && N > 2) W.usun('p1');

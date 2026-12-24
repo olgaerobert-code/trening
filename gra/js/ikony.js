@@ -5,7 +5,8 @@ var Ikony = (function () {
   function p(d) { return '<path d="' + d + '"/>'; }
   var B = {
     piesc: s('64 32', p('M14 9c0-3 5-4 7-1 1-4 7-4 8 0 2-3 7-3 8 1 3-2 7 0 7 3v9c0 5-4 8-9 8H23c-6 0-9-3-10-8l-2-6c0-3 1-5 3-6z')), kij: s('64 32', l('M4 26L34 13', 4) + p('M33 4c8-3 22-2 27 3 3 5-3 13-11 15-7 2-14 0-17-5-2-5-3-11 1-13z')), korek: s('64 32', p('M8 8h46v8H34l-2 4h-9l-4 9H8l4-13H8z')), sikawka: s('64 32', p('M12 4h22v7h22v5H40v13h-7V17h-6l-3 7h-8l3-8H4v-6h8z')), groch: s('64 32', p('M2 14l14-3h44v5H34v4H20l-4 2-10 6-3-2z')),
-    petarda: s('64 32', '<rect x="22" y="10" width="26" height="12" rx="2" transform="rotate(-18 35 16)"/>' + l('M20 20c-6 3-9 0-13 4', 2.5) + p('M7 17l2 4 4-1-2 4 3 3-5-1-2 4-1-5-4-1 4-2z')), fajer: s('64 32', p('M4 11h42v9H30l-2 8h-7l1-8H4zM46 7l15 8.500-15 8.500z'))
+    petarda: s('64 32', '<rect x="22" y="10" width="26" height="12" rx="2" transform="rotate(-18 35 16)"/>' + l('M20 20c-6 3-9 0-13 4', 2.5) + p('M7 17l2 4 4-1-2 4 3 3-5-1-2 4-1-5-4-1 4-2z')), wiatr: s('64 32', p('M1 20l14-7h10V9h16v4h21v3H34v3H22l-6 1-12 7z') + '<rect x="23" y="6" width="19" height="4" rx="2"/>'), mlynek: s('64 32', p('M4 9h16l3 3h38v3H26v2h35v3H26v2h31v3H23l-3 2H15l-3 6H6l2-7H4z')), zupa: s('64 32', '<rect x="23" y="12" width="18" height="18" rx="4"/><rect x="25" y="8" width="14" height="3"/>' + p('M32 0c4 3 3 7 0 7s-4-3 0-7z')),
+    fajer: s('64 32', p('M4 11h42v9H30l-2 8h-7l1-8H4zM46 7l15 8.500-15 8.500z'))
   };
   var G = {
     gaz: s('48 48', '<rect x="15" y="6" width="19" height="36" rx="5"/>'), ham: s('48 48', '<rect x="6" y="13" width="36" height="22" rx="5"/>'), reczny: s('48 48', '<circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="4"/><path d="M19 34V14h7c9 0 9 12 0 12h-3"  fill="none" stroke="currentColor" stroke-width="4"/>'),

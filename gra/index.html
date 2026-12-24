@@ -9,20 +9,20 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="ikona.svg">
 <link rel="preload" href="fonty/Bungee.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styl.css?v=4">
+<link rel="stylesheet" href="styl.css?v=5">
 </head>
 <body>
 <noscript>Ta gra potrzebuje JavaScriptu.</noscript>
-<script src="js/rdzen.js?v=4"></script>
-<script src="js/ikony.js?v=4"></script>
-<script src="js/postacie.js?v=4"></script>
-<script src="js/siec.js?v=4"></script>
-<script src="js/lacze.js?v=4"></script>
-<script src="js/plan.js?v=4"></script>
-<script src="js/mapa.js?v=4"></script>
+<script src="js/rdzen.js?v=5"></script>
+<script src="js/ikony.js?v=5"></script>
+<script src="js/postacie.js?v=5"></script>
+<script src="js/siec.js?v=5"></script>
+<script src="js/lacze.js?v=5"></script>
+<script src="js/plan.js?v=5"></script>
+<script src="js/mapa.js?v=5"></script>
 <script>
 (function () {
-  var q = location.search, k = (/[?&]k=([a-z]{4})/i.exec(q) || [])[1], V = '?v=4';
+  var q = location.search, k = (/[?&]k=([a-z]{4})/i.exec(q) || [])[1], V = '?v=5';
   // Telefon bez kodu dostaje pole na kod. Wszystko większe jest telewizorem.
   var telefon = Math.min(screen.width, screen.height) < 600 && matchMedia('(pointer: coarse)').matches && !/TV|Tizen|Web0S|WebOS|BRAVIA|AFT/i.test(navigator.userAgent);
   var pilot = k || (!/[?&]tv\b/.test(q) && (telefon || /[?&]pilot\b/.test(q)));

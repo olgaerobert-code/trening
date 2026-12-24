@@ -34,7 +34,10 @@ w lakierni albo zmieniając ciuchy.
 - Pieszo: atak, zmiana broni, skok, wsiadanie. W aucie: gaz, hamulec, ręczny, klakson, radio.
 - Mapa w rogu się powiększa. Dotknięcie stawia znacznik, telewizor prowadzi do niego trasą.
 - „Fory" przy wyborze postaci ułatwiają grę młodszym. Menu: pauza, łatwe sterowanie, koniec.
-- Klawiatura zamiast telefonu: strzałki albo WASD, E wsiądź, F atak, Q broń, spacja skok
+- Broń: krótkie dotknięcie przycisku broni bierze następną, przytrzymanie otwiera koło broni.
+  Jest ich dziesięć (m.in. Korkowiec, Sikawka, Wiatrówka z lunetą, Młynek, Gorąca zupa, Fajerwerk),
+  z magazynkami i przeładowaniem. Kółko wokół celu na telewizorze pokazuje, ile zostało mu życia.
+- Klawiatura zamiast telefonu: strzałki albo WASD, E wsiądź, F atak, Q broń (cyfry 1–9 wybierają), spacja skok
   lub ręczny, H klakson, R radio, V kamera.
 
 ## Jak to działa

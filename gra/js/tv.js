@@ -39,7 +39,7 @@ var TV = (function () {
     if (m.t === 'ping') { siec.nadaj(baza + '-' + pid, { t: 'pong', c: m.c, s: teraz() }); if (g && g.n !== m.n) slij(g); if (!g) siec.nadaj(baza + '-' + pid, powitanie(null)); return; }
     if (m.t === 'pewne') {
       siec.nadaj(baza + '-' + pid, { t: 'mam', nr: m.nr }); if (m.co === 'wejdz') return wejdz(pid, m.v || {}); if (!g || g.widziane[m.nr]) return; g.widziane[m.nr] = 1;
-      if (m.co === 'szef' && szef() === g) rozkaz(m.v || {}); else if (m.co === 'wyjdz') usun(g); else if (m.co === 'kup') Gra.kup(g, m.v); else if (m.co === 'gps') Gra.gps(g, m.v); else if (m.co === 'fory') { g.fory = !!m.v; slij(g); } return;
+      if (m.co === 'szef' && szef() === g) rozkaz(m.v || {}); else if (m.co === 'wyjdz') usun(g); else if (m.co === 'kup') Gra.kup(g, m.v); else if (m.co === 'gps') Gra.gps(g, m.v); else if (m.co === 'bron') Gra.bron(g, m.v); else if (m.co === 'fory') { g.fory = !!m.v; slij(g); } return;
     }
     if (g && (m.t === 'pad' || m.t === 'p2p') && TV.pad) TV.pad(g, m);
   }

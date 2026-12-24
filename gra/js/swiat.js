@@ -30,15 +30,19 @@ var Swiat = (function () {
     lodz: { n: 'Motorówka', dl: 58, sz: 22, wy: 12, v: 470, a: 260, ch: 300, m: 1, hp: 110, cena: 0, ile: 0, kol: ['#f4f1ea', '#c8372a', '#2b6ca3'], woda: 1 },
     smig: { n: 'Śmigłowiec', dl: 70, sz: 26, wy: 24, v: 520, a: 240, ch: 400, m: 1.2, hp: 130, cena: 0, ile: 0, kol: ['#c8372a', '#2b6ca3', '#e0a92c'], lata: 1 }
   };
-  /* co: odstęp, dm: obrażenia, zas: zasięg, v: prędkość pocisku, ile: porcja amunicji, cena w sklepie */
+  /* co: odstęp, dm: obrażenia, zas: zasięg, v: prędkość pocisku, ile: porcja amunicji, cena w sklepie,
+     mag: magazynek, prz: czas przeładowania, od: odrzut, rozp: rozrzut */
   var BRON = {
     piesc: { n: 'Pięści', co: 0.42, dm: 15, zas: 24, wrecz: 1 },
     kij: { n: 'Trzepak', co: 0.55, dm: 34, zas: 32, wrecz: 1, cena: 80 },
-    korek: { n: 'Korkowiec', co: 0.3, dm: 15, zas: 460, v: 1500, ile: 40, cena: 120 },
-    sikawka: { n: 'Sikawka', co: 0.085, dm: 6, zas: 330, v: 1200, ile: 180, cena: 280 },
-    groch: { n: 'Grochówka', co: 0.85, dm: 10, zas: 250, v: 1300, ile: 24, cena: 340, srut: 6 },
+    korek: { n: 'Korkowiec', co: 0.27, dm: 16, zas: 460, v: 1500, ile: 40, cena: 120, mag: 12, prz: 1.0, od: 1, rozp: 0.012 },
+    sikawka: { n: 'Sikawka', co: 0.085, dm: 6, zas: 330, v: 1200, ile: 180, cena: 280, mag: 40, prz: 1.5, od: 0.35, rozp: 0.05 },
+    groch: { n: 'Grochówka', co: 0.85, dm: 11, zas: 250, v: 1300, ile: 24, cena: 340, srut: 7, mag: 6, prz: 1.7, od: 3.2, rozp: 0.13 },
+    wiatr: { n: 'Wiatrówka', co: 1.15, dm: 90, zas: 980, v: 2600, ile: 15, cena: 520, mag: 5, prz: 1.8, od: 2.6, rozp: 0 },
+    mlynek: { n: 'Młynek', co: 0.055, dm: 9, zas: 420, v: 1500, ile: 240, cena: 900, mag: 120, prz: 2.6, od: 0.5, rozp: 0.055, wolno: 0.62 },
     petarda: { n: 'Petardy', co: 0.8, dm: 60, ile: 5, cena: 160, rzut: 1 },
-    fajer: { n: 'Fajerwerk', co: 1.2, dm: 95, zas: 900, v: 620, ile: 4, cena: 600, rakieta: 1 }
+    zupa: { n: 'Gorąca zupa', co: 0.9, dm: 24, ile: 4, cena: 220, rzut: 1, plonie: 1 },
+    fajer: { n: 'Fajerwerk', co: 1.2, dm: 95, zas: 900, v: 620, ile: 4, cena: 600, rakieta: 1, mag: 1, prz: 1.2, od: 3, rozp: 0 }
   };
   var KOLEJ = Object.keys(BRON), KOLORY = ['#ff5a47', '#4fa3ff', '#ffd23a', '#6fdc6a', '#ff8ad1', '#ff9a3a', '#9d8cff', '#4fe0d0', '#f4f1ea', '#c98a5a'];
 
@@ -50,7 +54,7 @@ var Swiat = (function () {
 
   function nowy(op) {
     op = op || {};
-    var W = { t: 0, tryb: op.tryb || 'rywal', gracze: [], auta: [], ludzie: [], pociski: [], monety: [], skrzynki: [], graty: [], zd: [], impreza: null, zamowienie: null, biznes: {}, krasnale: {}, final: false, zostalo: 9999, godz: op.godz === undefined ? 14 : op.godz, deszcz: 0, deszczCel: 0, spokoj: !!op.spokoj, heli: null, fala: 0 };
+    var W = { t: 0, tryb: op.tryb || 'rywal', gracze: [], auta: [], ludzie: [], pociski: [], ogniska: [], monety: [], skrzynki: [], graty: [], zd: [], impreza: null, zamowienie: null, biznes: {}, krasnale: {}, final: false, zostalo: 9999, godz: op.godz === undefined ? 14 : op.godz, deszcz: 0, deszczCel: 0, spokoj: !!op.spokoj, heli: null, fala: 0 };
     var id = 0, buch = { straz: 0, ruch: 0, wydarz: 26, zam: 0, blok: 0, kasa: 0, pogoda: 150 }, ostatnie = [];
     function zd(co, x, y, o) { var e = o || {}; e.co = co; e.x = x; e.y = y; if (W.zd.length < 500) W.zd.push(e); }
     function info(g, tekst, rodzaj) { zd('info', g.x, g.y, { pid: g.pid, tekst: tekst, rodzaj: rodzaj || '' }); }
@@ -167,10 +171,10 @@ var Swiat = (function () {
       if (b.kto && v > 170) { upusc(b.kto, 'walizka'); if (W.tryb === 'rywal' && v > 230 && b.kto.kasa > 0) zgub(b.kto, Math.min(60, b.kto.kasa * 0.06)); }
     }
     function wybuch(x, y, r, moc, kto, z) {
-      zd('bum', x, y, { r: r, z: z || 0 }); halas(x, y, 420);
-      W.auta.forEach(function (c) { var d = Math.hypot(c.x - x, c.y - y); if (d > r + 20 || c.wrak || c.tonie || Math.abs(c.z - (z || 0)) > r) return; var s = 1 - d / (r + 30), a = Math.atan2(c.y - y, c.x - x); c.spi = false; c.vx += Math.cos(a) * 380 * s / c.T.m; c.vy += Math.sin(a) * 380 * s / c.T.m; c.vz = Math.max(c.vz, 190 * s / Math.max(0.8, c.T.m)); c.z += 0.6; c.w += los(-6, 6) * s; if (c.ai) c.ai.szok = W.t + 1.5; if (c.stuk <= 0) c.stuk = 0.1; obrazenia(c, moc * 1.5 * s, kto, 100 + 150 * s); });
-      W.ludzie.forEach(function (l) { var d = Math.hypot(l.x - x, l.y - y); if (d < r) trafCzlowieka(l, moc * (1.2 - d / r), Math.atan2(l.y - y, l.x - x), 300 * (1 - d / r) + 120, kto); });
-      W.gracze.forEach(function (g) { var d = Math.hypot(g.x - x, g.y - y); if (d < r && !g.auto && g.stan !== 'nie') { powal(g, Math.atan2(g.y - y, g.x - x), 260, 1.2); rana(g, moc * 0.9 * (1 - d / r), kto); } });
+      var cel = null; zd('bum', x, y, { r: r, z: z || 0 }); halas(x, y, 420);
+      W.auta.forEach(function (c) { var d = Math.hypot(c.x - x, c.y - y); if (d > r + 20 || c.wrak || c.tonie || Math.abs(c.z - (z || 0)) > r) return; var s = 1 - d / (r + 30), a = Math.atan2(c.y - y, c.x - x); c.spi = false; c.vx += Math.cos(a) * 380 * s / c.T.m; c.vy += Math.sin(a) * 380 * s / c.T.m; c.vz = Math.max(c.vz, 190 * s / Math.max(0.8, c.T.m)); c.z += 0.6; c.w += los(-6, 6) * s; if (c.ai) c.ai.szok = W.t + 1.5; if (c.stuk <= 0) c.stuk = 0.1; obrazenia(c, moc * 1.5 * s, kto, 100 + 150 * s); if (kto && c !== kto.auto) cel = c; });
+      W.ludzie.forEach(function (l) { var d = Math.hypot(l.x - x, l.y - y); if (d < r) trafCzlowieka(l, moc * (1.2 - d / r), Math.atan2(l.y - y, l.x - x), 300 * (1 - d / r) + 120, kto); if (d < r) cel = l; });
+      W.gracze.forEach(function (g) { var d = Math.hypot(g.x - x, g.y - y); if (d < r && !g.auto && g.stan !== 'nie') { powal(g, Math.atan2(g.y - y, g.x - x), 260, 1.2); rana(g, moc * 0.9 * (1 - d / r), kto); if (g !== kto) cel = g; } }); if (cel) traf(kto, cel, 'bum');
       W.graty.forEach(function (q) { if (!q.lot && Math.hypot(q.x - x, q.y - y) < r) rozwal(q, (q.x - x) * 4, (q.y - y) * 4, kto); });
     }
     function wybuchAuta(c) {
@@ -323,11 +327,17 @@ var Swiat = (function () {
     function kradnie(g, ile) { podpadl(g, ile); g.st.kradzieze = (g.st.kradzieze || 0) + 1; }
     function wsiadz(g, n) { n.ai = null; n.park = false; n.blokada = 0; n.kto = g; g.auto = n; n.spi = false; n.kiedy = W.t; g.plywa = false; g.z = 0; zd('drzwi', n.x, n.y); zd('wsiadl', n.x, n.y, { pid: g.pid, typ: n.typ, id: n.id }); info(g, n.T.n + (n.T.cena ? ', w dziupli ' + cena(n) + ' zł' : ''), 'auto'); }
     function skok(g) { if (g.stan === 'ok' && !g.auto && g.z <= g.zg + 0.5 && !g.plywa) { g.vz = 175; g.z += 0.6; zd('hop', g.x, g.y); } }
-    function zmienBron(g, k) { var m = KOLEJ.filter(function (b) { return g.arsenal[b] > 0; }), i = m.indexOf(g.bron); g.bron = m[(i + (k || 1) + m.length) % m.length] || 'piesc'; zd('klik', g.x, g.y); }
-    function dajBron(g, b, ile) { g.arsenal[b] = BRON[b].ile ? Math.min(BRON[b].ile * 6, (g.arsenal[b] || 0) + (ile || BRON[b].ile)) : 1; if (KOLEJ.indexOf(b) > KOLEJ.indexOf(g.bron)) g.bron = b; }
+    function zmienBron(g, k) { var m = KOLEJ.filter(function (b) { return g.arsenal[b] > 0; }), i = m.indexOf(g.bron); wezBron(g, m[(i + (k || 1) + m.length) % m.length] || 'piesc'); }
+    function wezBron(g, b) { if (!BRON[b] || !(g.arsenal[b] > 0) || g.bron === b) return; g.bron = b; g.laduje = 0; g.zaladuje = Math.max(g.zaladuje, W.t + 0.18); zd('klik', g.x, g.y); }
+    function wMag(g, b) { var B = BRON[b], m = g.mag || (g.mag = {}); if (!B.mag) return 0; if (m[b] === undefined) m[b] = B.mag; return Math.min(m[b], Math.ceil(g.arsenal[b] || 0)); }
+    function przeladuj(g) { var b = g.bron, B = BRON[b]; if (!B.mag || g.laduje || g.stan !== 'ok' || wMag(g, b) >= Math.min(B.mag, g.arsenal[b] || 0)) return; g.laduje = W.t + B.prz * (g.fory ? 0.7 : 1); g.odLad = W.t; zd('przeladuj', g.x, g.y, { br: b, ile: g.laduje - W.t }); }
+    function pilnujMag(g) { // koniec przeładowania i dopełnianie w spokojnej chwili
+      var B = BRON[g.bron]; if (g.laduje && W.t >= g.laduje) { g.laduje = 0; if (B.mag) (g.mag || (g.mag = {}))[g.bron] = B.mag; } if (!g.laduje && B.mag && W.t - g.cios > 2.2 && !g.atak) przeladuj(g);
+    }
+    function dajBron(g, b, ile) { g.arsenal[b] = BRON[b].ile ? Math.min(BRON[b].ile * 6, (g.arsenal[b] || 0) + (ile || BRON[b].ile)) : 1; if (KOLEJ.indexOf(b) > KOLEJ.indexOf(g.bron)) { g.bron = b; g.laduje = 0; } }
     function cena(c) { return Math.round(c.T.cena * (0.4 + 0.6 * Math.max(0, c.hp) / c.T.hp) * (W.zamowienie === c.typ ? 2 : 1) / 5) * 5; }
     function pieszo(g, dt) {
-      var kx = g.k[0], ky = g.k[1], m = Math.min(1, Math.hypot(kx, ky)), v = (g.plywa ? 74 : 142) * (g.kawa > W.t ? 1.45 : 1), wAk = W.t - g.cios < 0.28;
+      var kx = g.k[0], ky = g.k[1], m = Math.min(1, Math.hypot(kx, ky)), v = (g.plywa ? 74 : 142 * (BRON[g.bron].wolno && g.atak ? BRON[g.bron].wolno : 1)) * (g.kawa > W.t ? 1.45 : 1), wAk = W.t - g.cios < 0.28;
       if (g.stan === 'lezy') { fizykaLotu(g, dt); if (W.t > g.do && g.z <= g.zg) { g.stan = 'ok'; g.z = g.zg; g.nietyk = Math.max(g.nietyk, W.t + 0.7); } }
       else {
         var pw = Math.min(1, (g.z > g.zg + 2 ? 3 : 12) * dt); g.vx += (kx * v - g.vx) * pw; g.vy += (ky * v - g.vy) * pw; if (m > 0.12) { if (!wAk) g.a = kat(g.a + kat(Math.atan2(ky, kx) - g.a) * Math.min(1, 14 * dt)); g.krok += dt * (4 + 8 * m); } g.x += g.vx * dt; g.y += g.vy * dt;
@@ -348,14 +358,15 @@ var Swiat = (function () {
       if (W.tryb === 'rywal') W.gracze.forEach(function (o) { if (o !== kto && o.stan === 'ok' && W.t > o.nietyk) kand(o, 3, 10); }); W.ludzie.forEach(function (l) { if (l.stan === 'idzie') kand(l, l.rola === 'glina' || l.rola === 'zbir' ? 3 : l.mszcz ? 2.4 : 1, 8); }); W.auta.forEach(function (c) { if (c !== kto.auto && !c.wrak && (c.cel || (c.ai && c.T.pol))) kand(c, c.cel ? 2.6 : 1.2, 20); }); return w;
     }
     function atakuj(g) {
-      if (g.stan !== 'ok' || W.t < g.zaladuje || g.plywa) return; var B = BRON[g.bron]; if (g.auto && B.wrecz) return; if (g.auto && (g.auto.T.lata && !B.v)) return; g.zaladuje = W.t + B.co; g.cios = W.t;
+      if (g.stan !== 'ok' || W.t < g.zaladuje || g.plywa) return; var B = BRON[g.bron]; if (g.auto && B.wrecz) return; if (g.auto && (g.auto.T.lata && !B.v)) return; if (g.laduje) return; if (B.mag && wMag(g, g.bron) <= 0) return przeladuj(g); g.zaladuje = W.t + B.co; g.cios = W.t;
       var a = g.bot && Math.hypot(g.k[0], g.k[1]) > 0.2 && !g.auto ? Math.atan2(g.k[1], g.k[0]) : g.auto && g.bot ? g.auto.a : g.patrzy, c = namierz(g, a, B.wrecz ? 60 : B.zas || 380, B.wrecz ? 1.4 : 0.42), o = c && (c.auto || c); if (c) { var t = B.v ? odl(c, g) / B.v : 0; a = Math.atan2(o.y + (o.vy || 0) * t - g.y, o.x + (o.vx || 0) * t - g.x); } if (!g.auto) g.a = a;
-      if (B.wrecz) { zd('rzut', g.x, g.y); ciosWrecz(g, a, B); return; } halas(g.x, g.y, 300); podpadl(g, g.bron === 'sikawka' ? 0.006 : 0.03);
-      if (B.rzut) { var d = c ? ogr(odl(c, g), 60, 340) : 220; W.pociski.push({ x: g.x, y: g.y, z: 16, vx: Math.cos(a) * d / 0.85 + (g.auto ? g.auto.vx * 0.6 : 0), vy: Math.sin(a) * d / 0.85 + (g.auto ? g.auto.vy * 0.6 : 0), vz: 210, t: W.t, co: 'petarda', kto: g, B: B }); zd('rzut', g.x, g.y); }
-      else { for (var k = 0; k < (B.srut || 1); k++) strzel(g, a + (B.srut ? los(-0.13, 0.13) : g.bron === 'sikawka' ? los(-0.05, 0.05) : 0), B, g, g.bron, (g.auto ? g.auto.z : g.z) + 12, 0, k); }
-      if (--g.arsenal[g.bron] <= 0) { delete g.arsenal[g.bron]; info(g, 'Koniec amunicji: ' + B.n, 'zle'); zmienBron(g, 1); }
+      if (B.wrecz) { zd('rzut', g.x, g.y); ciosWrecz(g, a, B); return; } halas(g.x, g.y, 300); podpadl(g, B.co < 0.1 ? 0.006 : 0.03);
+      if (B.rzut) { var d = c ? ogr(odl(c, g), 60, 340) : 220; W.pociski.push({ x: g.x, y: g.y, z: 16, vx: Math.cos(a) * d / 0.85 + (g.auto ? g.auto.vx * 0.6 : 0), vy: Math.sin(a) * d / 0.85 + (g.auto ? g.auto.vy * 0.6 : 0), vz: 210, t: W.t, co: B.plonie ? 'zupa' : 'petarda', kto: g, B: B }); zd('rzut', g.x, g.y); }
+      else { for (var k = 0; k < (B.srut || 1); k++) strzel(g, a + (B.rozp ? los(-B.rozp, B.rozp) : 0), B, g, g.bron, (g.auto ? g.auto.z : g.z) + 12, 0, k); }
+      if (B.mag) g.mag[g.bron] = wMag(g, g.bron) - 1; if (--g.arsenal[g.bron] <= 0) { delete g.arsenal[g.bron]; info(g, 'Koniec amunicji: ' + B.n, 'zle'); zmienBron(g, 1); }
     }
-    function strzel(od, a, B, kto, co, z, dl, n) { var q = od.auto ? od.auto.r + 8 : 1; W.pociski.push({ x: od.x + Math.cos(a) * q, y: od.y + Math.sin(a) * q, z: z || 12, vx: Math.cos(a) * B.v, vy: Math.sin(a) * B.v, vz: dl ? -(z - 10) / (dl / B.v) : 0, t: W.t, do: W.t + (B.zas || 400) / B.v, co: B.rakieta ? 'rakieta' : 'kulka', br: co, kto: kto, npc: kto ? null : od, dm: B.dm, B: B }); if (!n) zd('strzal', od.x, od.y, { br: co, a: a, z: z || 12 }); }
+    function strzel(od, a, B, kto, co, z, dl, n) { var q = od.auto ? od.auto.r + 8 : 1; W.pociski.push({ x: od.x + Math.cos(a) * q, y: od.y + Math.sin(a) * q, z: z || 12, vx: Math.cos(a) * B.v, vy: Math.sin(a) * B.v, vz: dl ? -(z - 10) / (dl / B.v) : 0, t: W.t, do: W.t + (B.zas || 400) / B.v, co: B.rakieta ? 'rakieta' : 'kulka', br: co, kto: kto, npc: kto ? null : od, dm: B.dm, B: B }); if (!n) zd('strzal', od.x, od.y, { br: co, a: a, z: z || 12, pid: kto ? kto.pid : '', wa: od.auto ? 1 : 0 }); }
+    function traf(g, o, co) { if (g) zd('traf', o.x, o.y, { pid: g.pid, co: co, z: (o.z || 0) + 12, pad: o.hp !== undefined && o.hp <= 0 ? 1 : 0 }); }
     function ciosWrecz(g, a, B) {
       var tr = false; W.gracze.forEach(function (o) { if (o === g || o.auto || o.stan !== 'ok' || W.tryb !== 'rywal' || !wLuku(g, o, a, B.zas)) return; tr = true; powal(o, a, 130, 0.8); zgub(o, Math.min(60, Math.max(8, o.kasa * 0.04))); rana(o, B.dm, g); });
       W.ludzie.forEach(function (l) { if (l.stan === 'leci' || !wLuku(g, l, a, B.zas)) return; tr = true; trafCzlowieka(l, B.dm, a, B.dm > 20 ? 130 : 60, g); });
@@ -364,13 +375,25 @@ var Swiat = (function () {
     function wLuku(g, o, a, zas) { return odl(g, o) < zas && Math.abs(kat(Math.atan2(o.y - g.y, o.x - g.x) - a)) < 0.9 && Math.abs((o.z || 0) - g.z) < 16; }
     function pocisk(p, dt) {
       var px = p.x, py = p.y; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; function tor(o) { var ax = p.x - px, ay = p.y - py, u = ogr(((o.x - px) * ax + (o.y - py) * ay) / (ax * ax + ay * ay || 1), 0, 1); return Math.hypot(o.x - px - ax * u, o.y - py - ay * u); } var g = p.kto, i, o, a = Math.atan2(p.vy, p.vx), bu;
+      if (p.co === 'zupa') { p.vz -= GRAW * dt; if (p.z < 1.5 || P.wBudynku(p.x, p.y, 2, p.z)) { p.kon = 1; if (P.wBudynku(p.x, p.y, 2, p.z)) { p.x = px; p.y = py; } zd('rozlew', p.x, p.y, {}); if (!P.mokro(p.x, p.y)) { W.ogniska.push({ x: p.x, y: p.y, r: 52, t: W.t, do: W.t + 7, kto: g, B: p.B, n: 0 }); if (W.ogniska.length > 14) W.ogniska.shift(); } podpadl(g, 0.2); } return; }
       if (p.co === 'petarda') { p.vz -= GRAW * dt; if (p.z < 2) { p.z = 2; p.vz *= -0.35; p.vx *= 0.5; p.vy *= 0.5; } if (P.wBudynku(p.x, p.y, 2, p.z)) { p.vx *= -0.4; p.vy *= -0.4; p.x += p.vx * dt * 2; p.y += p.vy * dt * 2; } if (W.t - p.t > 1.5) { p.kon = 1; wybuch(p.x, p.y, 125, p.B.dm, g); podpadl(g, 0.25); } return; }
       bu = P.wBudynku(p.x, p.y, 0, p.z); if (W.t > p.do || bu || p.z < 0) { p.kon = 1; if (p.co === 'rakieta') { wybuch(p.x, p.y, 135, p.dm, g, p.z); podpadl(g, 0.3); } else if (bu || p.z < 0) zd('iskra', p.x, p.y, { z: Math.max(1, p.z) }); return; }
       function koniec() { p.kon = 1; if (p.co === 'rakieta') { wybuch(p.x, p.y, 135, p.dm, g, p.z); podpadl(g, 0.3); return true; } return false; }
-      if (W.heli && g && !W.heli.pada && Math.hypot(W.heli.x - p.x, W.heli.y - p.y) < 46 && (p.co === 'rakieta' || W.t - p.t > 0.04)) { W.heli.hp -= p.co === 'rakieta' ? 200 : p.dm * 0.6; W.heli.przez = g.pid; zd('iskra', p.x, p.y, { z: W.heli.z }); p.kon = 1; if (p.co === 'rakieta') zd('bum', p.x, p.y, { r: 80, z: W.heli.z }); return; }
-      for (i = 0; i < W.gracze.length; i++) { o = W.gracze[i]; if (o === g || o.stan === 'nie' || W.t < o.nietyk || (g && W.tryb !== 'rywal') || Math.abs((o.auto ? o.auto.z : o.z) + 9 - p.z) > 22) continue; if (tor(o) < (o.auto ? o.auto.r + 9 : 13)) { if (koniec()) return; if (o.auto) { obrazenia(o.auto, p.dm * 0.7, g, 0); if (Math.random() < 0.4) rana(o, p.dm * 0.35, g); zd('iskra', p.x, p.y, { z: p.z }); } else { rana(o, p.dm, g); o.vx += Math.cos(a) * 30; o.vy += Math.sin(a) * 30; if (g && W.tryb === 'rywal' && Math.random() < 0.3) zgub(o, Math.min(30, o.kasa * 0.03)); } if (g) g.st.celne = (g.st.celne || 0) + 1; return; } }
-      for (i = 0; i < W.ludzie.length; i++) { o = W.ludzie[i]; if (o === p.npc || o.stan === 'koniec' || (!g && (o.rola === 'glina' || o.rola === p.npc.rola)) || Math.abs(o.z + 9 - p.z) > 20 || tor(o) > 12) continue; if (koniec()) return; trafCzlowieka(o, p.dm, a, p.dm > 12 ? 90 : 40, g); return; }
-      for (i = 0; i < W.auta.length; i++) { o = W.auta[i]; if ((g && o === g.auto) || o.kto || o.tonie || Math.abs(o.z + o.T.wy / 2 - p.z) > o.T.wy + 6 || (!g && o.T.pol) || odl(o, p) > o.R) continue; var ca = Math.cos(o.a), sa = Math.sin(o.a), dx = p.x - o.x, dy = p.y - o.y; if (Math.abs(dx * ca + dy * sa) < o.T.dl / 2 && Math.abs(-dx * sa + dy * ca) < o.T.sz / 2 + 2) { if (koniec()) return; if (g) { obrazenia(o, p.dm * 0.55, g, 0); if (o.ai && !o.T.pol && o.ai.typ === 'ruch') o.ai.panika = W.t + 6; if (o.T.pol) podpadl(g, 0.05); } zd('iskra', p.x, p.y, { z: p.z }); return; } }
+      if (W.heli && g && !W.heli.pada && Math.hypot(W.heli.x - p.x, W.heli.y - p.y) < 46 && (p.co === 'rakieta' || W.t - p.t > 0.04)) { W.heli.hp -= p.co === 'rakieta' ? 200 : p.dm * 0.6; W.heli.przez = g.pid; traf(g, W.heli, 'auto'); zd('iskra', p.x, p.y, { z: W.heli.z }); p.kon = 1; if (p.co === 'rakieta') zd('bum', p.x, p.y, { r: 80, z: W.heli.z }); return; }
+      for (i = 0; i < W.gracze.length; i++) { o = W.gracze[i]; if (o === g || o.stan === 'nie' || W.t < o.nietyk || (g && W.tryb !== 'rywal') || Math.abs((o.auto ? o.auto.z : o.z) + 9 - p.z) > 22) continue; if (tor(o) < (o.auto ? o.auto.r + 9 : 13)) { if (koniec()) return; if (o.auto) { obrazenia(o.auto, p.dm * 0.7, g, 0); if (Math.random() < 0.4) rana(o, p.dm * 0.35, g); zd('iskra', p.x, p.y, { z: p.z }); } else { rana(o, p.dm, g); o.vx += Math.cos(a) * 30; o.vy += Math.sin(a) * 30; if (g && W.tryb === 'rywal' && Math.random() < 0.3) zgub(o, Math.min(30, o.kasa * 0.03)); } traf(g, o, 'cialo'); if (g) g.st.celne = (g.st.celne || 0) + 1; return; } }
+      for (i = 0; i < W.ludzie.length; i++) { o = W.ludzie[i]; if (o === p.npc || o.stan === 'koniec' || (!g && (o.rola === 'glina' || o.rola === p.npc.rola)) || Math.abs(o.z + 9 - p.z) > 20 || tor(o) > 12) continue; if (koniec()) return; trafCzlowieka(o, p.dm, a, p.dm > 12 ? 90 : 40, g); traf(g, o, 'cialo'); if (p.br === 'wiatr' && g) { p.kon = 0; p.npc = o; p.dm *= 0.6; continue; } return; }
+      for (i = 0; i < W.auta.length; i++) { o = W.auta[i]; if ((g && o === g.auto) || o.kto || o.tonie || Math.abs(o.z + o.T.wy / 2 - p.z) > o.T.wy + 6 || (!g && o.T.pol) || odl(o, p) > o.R) continue; var ca = Math.cos(o.a), sa = Math.sin(o.a), dx = p.x - o.x, dy = p.y - o.y; if (Math.abs(dx * ca + dy * sa) < o.T.dl / 2 && Math.abs(-dx * sa + dy * ca) < o.T.sz / 2 + 2) { if (koniec()) return; if (g) { obrazenia(o, p.dm * 0.55, g, 0); if (o.ai && !o.T.pol && o.ai.typ === 'ruch') o.ai.panika = W.t + 6; if (o.T.pol) podpadl(g, 0.05); traf(g, o, 'auto'); } zd('iskra', p.x, p.y, { z: p.z }); return; } }
+    }
+
+    /* płonąca kałuża po gorącej zupie */
+    function ogniska(dt) {
+      for (var i = 0; i < W.ogniska.length; i++) {
+        var o = W.ogniska[i]; if (W.t > o.do) { o.kon = 1; continue; } if (W.t < o.n) continue; o.n = W.t + 0.35;
+        W.ludzie.forEach(function (l) { if (l.stan === 'koniec' || l.stan === 'leci' || Math.hypot(l.x - o.x, l.y - o.y) > o.r) return; if (l.rola) trafCzlowieka(l, o.B.dm, Math.atan2(l.y - o.y, l.x - o.x), 70, o.kto); else { l.strach = W.t + 2; var h = Math.hypot(l.x - o.x, l.y - o.y) || 1; l.sx = (l.x - o.x) / h; l.sy = (l.y - o.y) / h; } });
+        W.gracze.forEach(function (g) { if (g.auto || g.stan !== 'ok' || g.z > 12 || g.plywa || Math.hypot(g.x - o.x, g.y - o.y) > o.r || (W.tryb !== 'rywal' && g !== o.kto)) return; rana(g, g === o.kto ? 5 : 11, g === o.kto ? null : o.kto); });
+        W.auta.forEach(function (c) { if (!c.wrak && !c.T.woda && c.z < 10 && !(c.kto && W.tryb !== 'rywal') && Math.hypot(c.x - o.x, c.y - o.y) < o.r + c.T.sz) obrazenia(c, 7, o.kto, 0); });
+      }
+      W.ogniska = zywe(W.ogniska);
     }
 
     /* ---------- ludzie: przechodnie, policjanci, zbiry ---------- */
@@ -489,7 +512,7 @@ var Swiat = (function () {
     }
 
     /* ---------- skrzynki ---------- */
-    var CO = ['korek', 'petarda', 'kawa', 'apteczka', 'sikawka', 'groch', 'kasa', 'pancerz', 'kij', 'fajer', 'korek', 'apteczka'];
+    var CO = ['korek', 'petarda', 'kawa', 'apteczka', 'sikawka', 'groch', 'kasa', 'pancerz', 'kij', 'fajer', 'korek', 'apteczka', 'zupa', 'wiatr', 'groch', 'mlynek'];
     function skrzynka() { var g = jeden(W.gracze); if (!g) return; for (var k = 0; k < 8; k++) { var e = losUlica(), p = pas(e[0], e[1]), s = los(20, p.dl - 20), bok = los(48, 56), x = p.x + p.dx * s - p.dy * bok, y = p.y + p.dy * s + p.dx * bok, d = najDal(x, y); if (d > 300 && d < 1500) { W.skrzynki.push({ x: x, y: y, co: jeden(CO), t: W.t }); return; } } }
     function wezSkrzynke(g, s) { s.zgas = true; zd('podnies', g.x, g.y, { pid: g.pid }); if (BRON[s.co]) { dajBron(g, s.co, s.ile || (BRON[s.co].ile ? Math.ceil(BRON[s.co].ile / 2) : 0)); info(g, BRON[s.co].n + (BRON[s.co].ile ? ' ×' + g.arsenal[s.co] : ''), 'dobrze'); } else if (s.co === 'kawa') { g.kawa = W.t + 12; info(g, 'Mocna kawa! Gaz do dechy', 'dobrze'); } else if (s.co === 'apteczka') { g.hp = 100; if (g.auto) { g.auto.hp = g.auto.T.hp; g.auto.pali = 0; } info(g, 'Rosół babci! Zdrowie pełne', 'dobrze'); } else if (s.co === 'pancerz') { g.pancerz = 100; info(g, 'Kamizelka z waty szklanej', 'dobrze'); } else zarob(g, 40, 'ze skrzynki'); }
 
@@ -499,7 +522,7 @@ var Swiat = (function () {
       for (i = 0; i < W.gracze.length; i++) {
         g = W.gracze[i]; if (g.stan === 'nie') { if (W.t > g.do) wroc(g); continue; } if (g.auto) { c = g.auto; c.kx = g.k[0]; c.ky = g.k[1]; if (g.bot) g.patrzy = c.a; } else pieszo(g, dt);
         if (!g.auto && g.stan === 'ok') W.ludzie.forEach(function (l) { if (l.stan !== 'idzie') return; var dx = l.x - g.x, dy = l.y - g.y, d = Math.hypot(dx, dy); if (d < 11) { if (d < 0.1) { dx = Math.cos(g.a); dy = Math.sin(g.a); d = 1; } l.x += dx / d * (11 - d) * 0.4; l.y += dy / d * (11 - d) * 0.4; } });
-        if (g.atak) atakuj(g); if (g.klakson && W.t > g.klT) { g.klT = W.t + 0.45; zd('klakson', g.x, g.y, { typ: g.auto ? g.auto.typ : 'pieszo' }); W.ludzie.forEach(function (l) { if (l.stan === 'idzie' && !l.rola && odl(l, g) < 180) { l.strach = W.t + 1.4; var h = odl(l, g) || 1; l.sx = (l.x - g.x) / h; l.sy = (l.y - g.y) / h; } }); }
+        pilnujMag(g); if (g.atak) atakuj(g); if (g.klakson && W.t > g.klT) { g.klT = W.t + 0.45; zd('klakson', g.x, g.y, { typ: g.auto ? g.auto.typ : 'pieszo' }); W.ludzie.forEach(function (l) { if (l.stan === 'idzie' && !l.rola && odl(l, g) < 180) { l.strach = W.t + 1.4; var h = odl(l, g) || 1; l.sx = (l.x - g.x) / h; l.sy = (l.y - g.y) / h; } }); }
         if (W.t - g.rana > 7 && g.hp < 100 && g.hp > 0) g.hp = Math.min(100, g.hp + 3.5 * dt);
       }
       for (i = 0; i < W.auta.length; i++) {
@@ -510,7 +533,7 @@ var Swiat = (function () {
       kolizjeAut();
       for (i = 0; i < W.auta.length; i++) { c = W.auta[i]; if (!c.spi && c.z < 12 && jazda(c) > 40) { var bg = W.gratyS[Math.floor(c.y / 200) * 60 + Math.floor(c.x / 200)]; if (bg) for (var n = 0; n < bg.length; n++) { var q = bg[n]; if (!q.lot && Math.abs(q.x - c.x) < c.R && Math.abs(q.y - c.y) < c.R) { var ca = Math.cos(c.a), sa = Math.sin(c.a), dx = q.x - c.x, dy = q.y - c.y; if (Math.abs(dx * ca + dy * sa) < c.T.dl / 2 + 5 && Math.abs(-dx * sa + dy * ca) < c.T.sz / 2 + 5) { rozwal(q, c.vx * 1.1 + los(-60, 60), c.vy * 1.1 + los(-60, 60), c.kto); if (q.t === 'hydrant') zd('hydrant', q.x0, q.y0); c.vx *= 0.96; c.vy *= 0.96; } } } } }
       for (i = 0; i < W.graty.length; i++) { q = W.graty[i]; if (!q.lot) continue; if (W.t - q.lot < 1.6) { q.x += q.vx * dt; q.y += q.vy * dt; q.vz -= GRAW * dt; q.z = Math.max(0, q.z + q.vz * dt); if (q.z <= 0) { q.vz *= -0.3; q.vx *= 0.8; q.vy *= 0.8; } q.obr += dt * 9 * (q.z > 0 ? 1 : 0.2); } else if (W.t - q.lot > 45 && daleko(q.x0, q.y0, 900)) { q.x = q.x0; q.y = q.y0; q.z = 0; q.lot = 0; q.obr = 0; } if (q.bum && W.t > q.bum) { q.bum = 0; wybuch(q.x, q.y, q.t === 'dystrybutor' ? 170 : 110, 60, q.przez); if (q.przez) podpadl(q.przez, 0.2); } }
-      for (i = 0; i < W.ludzie.length; i++) osoba(W.ludzie[i], dt); for (i = 0; i < W.pociski.length; i++) pocisk(W.pociski[i], dt); smiglowiec(dt);
+      for (i = 0; i < W.ludzie.length; i++) osoba(W.ludzie[i], dt); for (i = 0; i < W.pociski.length; i++) pocisk(W.pociski[i], dt); ogniska(dt); smiglowiec(dt);
       W.monety.forEach(function (m) { m.x += m.vx * dt; m.y += m.vy * dt; var h = Math.exp(-5 * dt); m.vx *= h; m.vy *= h; });
       for (i = 0; i < W.gracze.length; i++) {
         g = W.gracze[i]; if (g.stan === 'nie') continue; sprawdzMandat(g, dt); if (g.stan !== 'ok') continue; var zas = g.auto ? g.auto.R + 8 : 22;
@@ -550,7 +573,7 @@ var Swiat = (function () {
     var sr = W.gracze[0] || { x: 2800, y: 2500 }, i; P.parking.forEach(function (m, n) { if (Math.hypot(m.x - sr.x, m.y - sr.y) < 1700 && n % 5 < 3) parkuj(m); });
     if (W.gracze.length) { for (i = 0; i < 26; i++) nowyRuch(null, 200); for (i = 0; i < 48; i++) nowyPrzechodzien(60, 1000); for (i = 0; i < 8; i++) skrzynka(); } noweZamowienie();
     [[4260, 3300], [4260, 1150], [4260, 5300], [2790, 6160], [5000, 5600], [1200, 6120], [7600, 6120]].forEach(function (p) { if (P.mokro(p[0], p[1])) auto('lodz', p[0], p[1], PI / 2, { park: true }).spi = true; }); [[6000, 420], [5150, 500]].forEach(function (p) { if (!P.wBudynku(p[0], p[1], 40)) auto('smig', p[0], p[1], 0, { park: true }).spi = true; });
-    var api = { krok: krok, akcja: akcja, skok: skok, zmienBron: zmienBron, dajBron: dajBron, kup: kup, dodaj: dodaj, usun: usunGracza, gracz: gracz, swiatlo: swiatlo, najblAuto: najblAuto, nowaImpreza: nowaImpreza, podpadl: podpadl, czysty: czysty, auto: auto, wsiadz: wsiadz, jazda: jazda, wysadz: wysadz, cena: cena, cenaBiznesu: cenaBiznesu, czlowiek: czlowiek, zarob: zarob, info: info, radio: radio, zdarz: zd, wybuch: wybuch, strefa: strefa, punkt: punkt, moneta: moneta, doPasa: doPasa, noweZlecenie: noweZlecenie, uSklepu: uSklepu, wolne: wolne, rana: rana }; Object.keys(api).forEach(function (k) { W[k] = api[k]; });
+    var api = { krok: krok, akcja: akcja, skok: skok, zmienBron: zmienBron, wezBron: wezBron, wMag: function (g) { return wMag(g, g.bron); }, namierz: function (g) { var B = BRON[g.bron]; return !B.v || g.stan !== 'ok' ? null : namierz(g, g.auto && g.bot ? g.auto.a : g.patrzy, B.zas, 0.42); }, dajBron: dajBron, kup: kup, dodaj: dodaj, usun: usunGracza, gracz: gracz, swiatlo: swiatlo, najblAuto: najblAuto, nowaImpreza: nowaImpreza, podpadl: podpadl, czysty: czysty, auto: auto, wsiadz: wsiadz, jazda: jazda, wysadz: wysadz, cena: cena, cenaBiznesu: cenaBiznesu, czlowiek: czlowiek, zarob: zarob, info: info, radio: radio, zdarz: zd, wybuch: wybuch, strefa: strefa, punkt: punkt, moneta: moneta, doPasa: doPasa, noweZlecenie: noweZlecenie, uSklepu: uSklepu, wolne: wolne, rana: rana }; Object.keys(api).forEach(function (k) { W[k] = api[k]; });
     return W;
   }
   return { nowy: nowy, TYPY: TYPY, BRON: BRON, KOLEJ: KOLEJ };
