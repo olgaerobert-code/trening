@@ -18,8 +18,8 @@ with open('f2/m/wan/vae.safetensors','rb') as f:
 assert h.hexdigest()=='62cd18f19438e35b32ac63020e2852f566e9b02f46b6cdbd87972a356e3c6f4b','vae checksum'
 PY
 . f2/env.sh; mkdir -p ep1/lat7 ep1/raw7 ep1/up7
-$PY f2/wvae.py enc ep1/job_$I.json 2>&1 | grep -E "^enc|Error" ; wait $D; say model
-$PY f2/wgen.py ep1/job_$I.json ep1/lat7 $I 2>&1 | grep -E "x[0-9]+x|Error"; say generated
-$PY f2/wvae.py dec ep1/lat7 ep1/raw7 2>&1 | grep -E "decode|Error"; say decoded
+$PY f2/wvae.py enc ep1/job_$I.json 2>&1 | { grep -E "^enc|Error" || true; }; wait $D; say model
+[ -f ep1/lat7/$I.pt ] || $PY f2/wgen.py ep1/job_$I.json ep1/lat7 $I 2>&1 | grep -E "x[0-9]+x|Error"; [ -f ep1/lat7/$I.pt ]; say generated
+[ -f ep1/raw7/$I.mp4 ] || env -u MALLOC_MMAP_MAX_ -u MALLOC_TRIM_THRESHOLD_ -u MALLOC_TOP_PAD_ -u GLIBC_TUNABLES $PY f2/wvae.py dec ep1/lat7 ep1/raw7 2>&1 | grep -E "decode|Error"; [ -f ep1/raw7/$I.mp4 ]; say decoded
 CUT=8 $PY f2/up.py ep1/raw7/$I.mp4 ep1/up7/$I.mp4 ep1/k7/$I.png 2>&1 | grep -E "frames|Error"; say upscaled
 tar cf - ep1/lat7/$I.pt ep1/raw7/$I.mp4 ep1/up7/$I.mp4 | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:RKEY -out "$H/out.enc"; ls -la "$H/out.enc"; say done
