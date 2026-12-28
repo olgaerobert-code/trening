@@ -1,3 +1,4 @@
+i3c
 b4c
 b2c
 f1c
@@ -15,7 +16,6 @@ b1
 b2
 b3
 b3b
-b4
 b6
 b5
 b6b
