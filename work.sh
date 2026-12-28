@@ -3,7 +3,7 @@
 # stops by itself after about 80 minutes ("RUN ME AGAIN") or when nothing is left ("QUEUE EMPTY")
 set -uo pipefail
 H=$(cd "$(dirname "$0")" && pwd); S=/tmp/claude-0/s/052916381721/scratchpad; W=$1; FIRST=${2:-}; BR=claude/piekarka-$W; BASE=claude/piekarka; T0=$(date +%s); mkdir -p $S; cd $S
-say(){ echo "$1 $(date -u +%T)"; }; say start; nproc; grep -c amx_bf16 /proc/cpuinfo
+say(){ echo "$1 $(date -u +%T)"; }; say start; nproc; grep -c amx_bf16 /proc/cpuinfo; grep -q amx_bf16 /proc/cpuinfo || { echo "SLOW CPU"; exit 0; }
 dec(){ openssl enc -d -aes-256-cbc -pbkdf2 -pass env:RKEY -in "$1" | tar xzf - -C $S; }
 g(){ git -C "$H" "$@"; }
 push(){ for k in 1 2 3 4 5; do g push -q origin HEAD:refs/heads/$BR 2>&1 | grep -vE "^remote|negotiat" ; [ "$(g ls-remote origin refs/heads/$BR | cut -f1)" = "$(g rev-parse HEAD)" ] && return 0; sleep $((k*4)); done; echo "PUSH FAILED"; return 1; }
