@@ -19,10 +19,9 @@ setup(){
   wait $V || return 1; wait $D || return 1
   [ -f f2/m/wan/sum.ok ] || { echo "62cd18f19438e35b32ac63020e2852f566e9b02f46b6cdbd87972a356e3c6f4b  f2/m/wan/vae.safetensors" | sha256sum -c --quiet && touch f2/m/wan/sum.ok || return 1; }; say model
 }
-next(){ # prints a scene nobody has claimed yet
-  g fetch -q --depth 1 --filter=blob:none origin "+refs/heads/$BASE:refs/q/base" "+refs/heads/$BASE-*:refs/q/w/*" 2>/dev/null; C=" $(for r in $(g for-each-ref --format='%(refname)' refs/q/w); do g ls-tree --name-only $r claim/ 2>/dev/null; done | sed 's#claim/##' | tr '\n' ' ')"
-  [ -n "$FIRST" ] && [[ "$C" != *" $FIRST "* ]] && { echo $FIRST; return; }
-  for s in $(g show refs/q/base:in/order.txt); do [[ "$C" == *" $s "* ]] || { echo $s; return; }; done; }
+next(){ # first scene given to this worker (order.txt: <scene>:<worker>) that it has not claimed yet
+  g fetch -q --depth 1 --filter=blob:none origin "+refs/heads/$BASE:refs/q/base" 2>/dev/null
+  for s in $(g show refs/q/base:in/order.txt); do [ "${s#*:}" = "$W" ] || continue; s=${s%:*}; [ -e "$H/claim/$s" ] || { echo $s; return; }; done; }
 one(){ I=$1; PY=/tmp/mm/envs/w/bin/python; mkdir -p f7/lat f7/raw f7/up /tmp/pk
   g show refs/q/base:in/$I.enc > /tmp/pk/$I.enc && dec /tmp/pk/$I.enc || return 1; . f2/env.sh; NM="env -u MALLOC_MMAP_MAX_ -u MALLOC_TRIM_THRESHOLD_ -u MALLOC_TOP_PAD_ -u GLIBC_TUNABLES"
   $PY f2/wvae.py enc f7/job_$I.json 2>&1 | grep -E "Error"; [ -f f7/lat/$I.pt ] || $PY f2/wgen.py f7/job_$I.json f7/lat $I 2>&1 | grep -E "x[0-9]+x|Error"; [ -f f7/lat/$I.pt ] || return 1; say "$I generated"
